@@ -197,8 +197,7 @@ function renderChart(){
  const axis=step*4;
  $('bars').classList.toggle('two-plants',pair);
  $('bars').setAttribute('aria-label',group.map(r=>readingLabel(r)+' '+doseText(r.value)+'，官方時間 '+(r.time||'缺資料')).join('。'));
- $('bars').innerHTML=group.map(r=>'<div class="bar-row'+([dry,dry2].includes(r.network)?' dry-reading':'')+'"><div class="bar-name"><strong>'+readingLabel(r)+'</strong><time>'+short(r.time)+'</time></div><div class="track"><span class="fill" style="width:'+(valid(r.value)?100*r.value/axis:0)+'%"></span></div><div class="bar-score">'+doseHTML(r.value)+'</div></div>').join('')+
- '<div class="axis"><div>'+[0,1,2,3,4].map(i=>'<span style="left:'+25*i+'%">'+doseHTML(step*i)+'</span>').join('')+'</div></div>';
+ $('bars').innerHTML=group.map(r=>'<div class="bar-row'+([dry,dry2].includes(r.network)?' dry-reading':'')+'"><div class="bar-name"><strong>'+readingLabel(r)+'</strong><time>'+short(r.time)+'</time></div><div class="track"><span class="fill" style="width:'+(valid(r.value)?100*r.value/axis:0)+'%"></span></div><div class="bar-score">'+doseHTML(r.value)+'</div></div>').join('');
  $('interpret').innerHTML=lines.map((d,i)=>'<div>'+captions[i]+'<strong>'+(d.n?d.word+' '+withUnit(d.n):d.word)+'</strong></div>').join('')+
  '<a class="oil-threshold" href="'+OIL_URL+'" target="_blank" rel="noopener noreferrer" title="核安會疏散操作干預基準 OIL1：放射性物質外釋後，離地面一公尺的環境輻射劑量率；應變依主管機關指示。">'+OIL_LABEL+'：<strong>'+OIL_VALUE+'</strong></a>';
 
@@ -371,8 +370,7 @@ async function exportCard(){
     ctx.fillStyle='#203b47';ctx.fillRect(60,y+31,960,26);
     ctx.fillStyle=shade;ctx.fillRect(60,y+31,valid(r.value)?960*r.value/ceiling:0,26);
    });
-   write(doseText(0),60,813,25,sub,400);write(doseText(ceiling),1020,813,25,sub,400,true);
-   ctx.fillStyle='#16303f';ctx.fillRect(60,847,960,2);
+   ctx.fillStyle='#16303f';ctx.fillRect(60,823,960,2);
    lines.forEach((d,j)=>{
      const desc=d.text+(d.n?' '+RATE_UNIT:'');
      const x=j?390:60;
