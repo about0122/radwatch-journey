@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071922">
+<meta name="description" content="走訪台灣22縣市與合歡山，沿途看各地的環境輻射劑量率，與核一廠乾貯北站、南站逐一對照，走訪核一、核二及核三廠，查看用過核燃料貯存數量。">
+<title>RADWATCH TAIWAN｜輻射環島巡航</title>
+<link rel="icon" type="image/svg+xml" href="brand.svg">
+<link rel="preload" as="image" href="art/alishan.webp">
+<link rel="preload" as="image" href="art/cask.webp">
+<link rel="preload" as="font" type="font/woff" crossorigin href="place.woff">
+<link rel="preload" as="font" type="font/woff" crossorigin href="700Bold.woff">
+<link rel="stylesheet" href="style.css">
+<script defer src="readings.js"></script>
+<script defer src="knowledge.js"></script>
+<link rel="stylesheet" href="plants.css">
+<link rel="stylesheet" href="rates.css">
+<script defer src="plants.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body data-view="tour">
+<div class="scenery" aria-hidden="true">
+ <div id="backdrops"><img id="firstScene" alt="" class="photo visible" src="art/alishan.webp" fetchpriority="high"></div>
+ <div class="shade"></div>
+</div>
+<header>
+ <button type="button" id="home" class="brand" aria-label="RADWATCH TAIWAN 回到阿里山">
+   <img alt="" src="brand.svg"><span>RADWATCH<small>TAIWAN</small></span>
+ </button>
+ <nav aria-label="瀏覽模式">
+  <button data-open="tour" aria-current="page"><i data-icon="compass"></i>環島巡航</button>
+  <button data-open="plants"><i data-icon="plant"></i>核電廠</button>
+  <button data-open="compare"><i data-icon="bars"></i>乾貯比較</button>
+  <button data-open="knowledge"><i data-icon="book"></i>核能知識</button>
+  <button data-open="list"><i data-icon="grid"></i>全台測站</button>
+ </nav>
+ <div class="tools">
+  <button id="about" aria-label="實測快照與資料來源" title="查看快照與資料來源"><i data-icon="history"></i><span>實測快照</span><time id="snapshot"></time><i data-icon="info"></i></button>
+  <button class="icon" id="full" aria-label="全螢幕" title="全螢幕"><i data-icon="expand"></i></button>
+ </div>
+</header>
+<main>
+ <section id="tour" aria-label="輻射環島巡航">
+  <div class="tour-main">
+   <article class="focus" aria-live="polite" aria-atomic="true">
+    <div class="eyebrow"><i data-icon="pin"></i><b id="county"></b><span class="slimline"></span><span id="english"></span></div>
+    <h1 id="stationTitle"></h1>
+    <div class="meter" aria-label="環境輻射劑量率"><strong id="value"></strong> <span>μSv/h</span></div>
+    <div id="stationMeta" class="meta"></div>
+    <div id="stationStatus" class="reading-status" role="status"></div>
+    <p id="scenicCaption" class="scenic-caption"></p>
+    <button type="button" id="miniCompare" title="查看三站比較圖" aria-label="查看核一廠乾貯站比較圖">
+     <span class="mini-heading"><i data-icon="storage"></i><strong>核一廠乾貯站對照</strong><span class="mini-link"><i data-icon="bars"></i>比較圖</span></span>
+     <span class="mini-rows" id="miniRows"></span>
+    </button>
+   </article>
+   <div class="locator">
+    <svg id="routeMap" viewBox="0 0 235 258" role="group" aria-label="全台各縣市代表測站概略位置"></svg>
+   </div>
+  </div>
+  <section id="tourDeck" class="deck" aria-label="巡航路線">
+   <div class="transport" id="transport">
+    <button class="play" id="play" aria-pressed="true"><span><i data-icon="pause"></i></span><b>暫停巡航</b></button>
+    <label class="speed"><select id="speed" aria-label="每站停留時間">
+      <option value="6">每站 6 秒</option><option value="12" selected>每站 12 秒</option><option value="20">每站 20 秒</option><option value="30">每站 30 秒</option>
+    </select><i data-icon="down"></i></label>
+    <div class="rail"><div id="progress"></div></div>
+    <div class="counter"><b id="position">01</b><span>/</span><span id="reelLength">23</span></div>
+    <button class="circle" id="prev" aria-label="上一站" title="上一站"><i data-icon="prev"></i></button>
+    <button class="circle" id="next" aria-label="下一站" title="下一站"><i data-icon="next"></i></button>
+   </div>
+   <div id="reel" aria-label="選擇巡航測站"></div>
+  </section>
+ </section>
+ <section id="plants" hidden aria-label="台灣核電廠巡航">
+  <div class="plant-main">
+   <article class="plant-copy" aria-live="polite">
+    <div class="eyebrow"><i data-icon="pin"></i><b id="place"></b><span class="slimline"></span><span id="plantEn"></span></div>
+    <h1 id="plantName"></h1>
+    <div class="stat-pair" id="inventory"></div>
+    <button id="inventorySource" class="inventory-source"><i data-icon="info"></i><span id="statStamp"></span></button>
+   </article>
+   <div class="readout" id="plantMonitor">
+    <div class="read-title"><i data-icon="wave"></i><strong id="readingTitle"></strong></div>
+    <div class="plant-lines" id="plantLines"></div>
+    <button class="checkArea" id="checkArea"><i data-icon="bars"></i><span id="localCompare"></span></button>
+   </div>
+   <button class="model" id="storageModel" aria-haspopup="dialog" aria-label="放大貯存示意圖">
+    <span id="drawing"></span>
+    <span class="model-note"><i data-icon="zoom"></i><span id="modelLabel"></span></span>
+   </button>
+  </div>
+  <section class="deck" id="plantDeck" aria-label="核電廠巡航">
+   <div id="plantReel" aria-label="選擇核電廠"></div>
+  </section>
+ </section>
+ <section id="compare" class="sub" hidden aria-label="核一廠乾貯站比較圖">
+   <div class="subhead">
+    <div><div class="kicker"><i data-icon="bars"></i>環境輻射劑量率</div>
+     <h2 id="chartTitle">核一廠乾貯站比較</h2>
+    </div>
+    <div class="subtools">
+     <button class="btn" id="changeStation"><i data-icon="search"></i>選擇測站</button>
+     <button class="btn gold" id="download"><i data-icon="card"></i>下載圖卡</button>
+    </div>
+   </div>
+   <div class="chart-block">
+    <div class="chart-header"><strong id="compareTitle"></strong></div>
+    <div class="bars" id="bars" role="img"></div>
+    <div class="interpret" id="interpret"></div>
+   </div>
+   <div class="quick" id="quick"></div>
+ </section>
+ <section id="knowledge" class="sub" hidden aria-label="核能闢謠知識庫"><div class="subhead"><div><div class="kicker">RADWATCH TAIWAN</div><h2>核能闢謠知識庫</h2></div></div><div id="knowledgeBody"></div></section>
+ <section id="list" class="sub" aria-label="全台環境測站" hidden>
+   <div class="subhead">
+    <div><div class="kicker"><i data-icon="grid"></i>環境輻射劑量率</div>
+     <h2>全台測站<span class="match" id="match"></span></h2>
+    </div>
+    <div class="pair" id="refPair"></div>
+   </div>
+   <div class="filters">
+    <label class="search"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" placeholder="搜尋測站或監測網" aria-label="搜尋測站或監測網"></label>
+    <div class="areas" id="areas"></div>
+    <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="排序方式"><option value="desc">數值由高到低</option><option value="asc">數值由低到高</option><option value="default">依地區排序</option></select><i data-icon="down"></i></label>
+   </div>
+   <div class="table">
+    <div class="tr columns"><span>測站／監測網</span><span>官方時間</span><span>讀值</span><span>與北站相比</span><span>與南站相比</span></div>
+    <div id="rows"></div>
+   </div>
+   <p class="notes">點選任一測站可查看三站比較圖。同名測站依監測網分列，時間採台灣時間。</p>
+ </section>
+</main>
+<dialog id="storageDetail" aria-labelledby="detailTitle">
+ <div class="modalTop"><h2 id="detailTitle"></h2><button class="circle" id="closeDetail" aria-label="關閉圖解"><i data-icon="close"></i></button></div>
+ <div id="detailFigure" class="enlarged"></div>
+ <div id="calculation"></div>
+ <p id="detailCopy"></p>
+ <div class="model-meta" id="detailFoot"></div>
+ <div class="detail-sources" id="detailSources"></div>
+</dialog>
+<dialog id="info" aria-labelledby="infoTitle">
+ <div class="modalTop"><h2 id="infoTitle">資料與時間</h2><button id="close" aria-label="關閉" class="circle"><i data-icon="close"></i></button></div>
+ <div class="stamp" id="stamp"></div>
+ <p>本頁自動讀取 RADWATCH 公開監測快照，每 60 秒重新檢查。連線失敗或資料逾時時會標示最近讀值。電廠與風景為情境插畫，站點位置及貯存設施排列皆為示意。</p>
+ <p>數值單位為每小時微西弗（μSv/h）。巡航畫面的比較以乾貯站讀值相對於選定測站顯示；下載圖卡則以選定測站相對於乾貯站顯示。兩廠對照時，以核二廠的北站、南站分別減去核一廠的北站、南站。各站官方更新時間不同，差值只表示讀值高低。</p>
+ <div id="sources"></div>
+ <p class="fine">輻射讀值取自 RADWATCH TAIWAN。各站官方時間可能與擷取時間有落差。核電廠的護箱數另依官方統計日期顯示。更新快照時，如有較新的官方護箱紀錄，會同步更新。</p>
+ <div class="refreshBox">
+  <button id="refresh" class="btn gold"><i data-icon="refresh"></i>讀取最新快照</button>
+  <button id="restore" class="btn" hidden></button>
+ </div>
+ <p id="loadMessage" role="status"></p>
+ <div class="signature">核能棒　·　RADWATCH TAIWAN</div>
+</dialog>
+<div role="status" id="toast"></div>
+</body>
+</html>

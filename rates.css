@@ -1,0 +1,163 @@
+/* Keep every dose rate together with its own unit, including the differences and scale. */
+.u{font-family:var(--font);font-weight:500;font-size:max(12px,.7em);font-style:normal;letter-spacing:0;white-space:nowrap;opacity:.94}
+.mini-row>b,.mini-row .diff b,.plant-line b,.bar-score,.axis span,.interpret strong,.pair strong,.tr .num,.list-diff b{white-space:nowrap}
+.mini-row .diff b:empty{display:none}
+.mini-row .diff b .u{font-size:13px}
+.mini-row .diff{min-width:154px}
+#miniCompare{width:clamp(482px,37vw,581px)}
+.mini-row{grid-template-columns:auto 1fr 1.15fr auto;gap:11px}
+.plant-line{grid-template-columns:1.04fr 1fr auto;white-space:nowrap}
+.plant-line .u{font-size:max(13px,.666em)}
+#plants[data-plant="1"] #drawing svg{height:clamp(175px,23svh,302px)}
+#plants[data-plant="2"] #drawing svg{height:clamp(148px,20.7svh,284px)}
+.bar-row,.axis{grid-template-columns:clamp(163px,16vw,190px) minmax(0,1fr) clamp(161px,17vw,202px);gap:clamp(18px,2.2vw,30px)}
+.bar-score .u{font-size:.51em;letter-spacing:0}
+.axis span .u{font-size:inherit}
+.axis span:first-child{transform:translateX(0)}
+.axis span:first-child:before{left:0}
+.axis span:last-child{transform:translateX(-100%)}
+.axis span:last-child:before{left:100%}
+.axis span:nth-child(even){display:none}
+.tr{grid-template-columns:1.4fr 1.07fr 1fr 1.12fr 1.12fr;gap:12px}
+.tr .num time,.tr .list-diff i{display:none}
+.tr .num .u{font-size:.68em}
+.list-diff{white-space:nowrap}
+.tr b .u{font-size:max(12px,.72em)}
+.pair .u{font-size:14px}
+.pair strong{display:inline-block}
+@media(min-width:1700px){
+ .mini-row{gap:16px}
+ .mini-row .diff{min-width:181px}
+ .mini-row .diff .u{font-size:14px}
+}
+@media(min-width:761px) and (max-width:1060px){
+ .pair{font-size:14px;padding:11px 15px;gap:14px}
+ .pair>div+div{padding-left:14px}
+ .pair strong{font-size:18px;margin-left:6px}
+ .tr{grid-template-columns:1.25fr 1.02fr 1.02fr 1.12fr 1.12fr;gap:8px;padding:15px 17px}
+ .tr .num{font-size:18px}
+ .tr b,.tr span:nth-child(n+4){font-size:16px}
+ .tr span:nth-child(2){font-size:14px}
+ #miniCompare{width:455px;padding-left:16px;padding-right:16px}
+ .bar-score{font-size:32px}
+}
+@media(min-width:761px) and (max-width:900px){
+ .axis span:nth-child(3){display:none}
+ .bar-row,.axis{grid-template-columns:155px minmax(0,1fr) 145px;gap:17px}
+ .tr{grid-template-columns:1.15fr 1fr 1fr 1.13fr 1.13fr;gap:5px;padding:14px 13px}
+ .tr span:nth-child(2){font-size:13px}
+ .tr b{margin-left:4px}
+ .plant-line{font-size:15px;gap:5px}
+ .plant-line time{font-size:13px}
+ .plant-line b{font-size:19px}
+}
+@media(max-width:760px){
+ #miniCompare{width:100%;max-width:485px}
+ .mini-row{grid-template-columns:1fr max-content minmax(100px,1fr);grid-template-rows:auto auto;gap:1px 9px}
+ .mini-row>time{grid-column:1;grid-row:2;line-height:1.2;font-size:13px}
+ .mini-row>b{grid-row:1/3;grid-column:2}
+ .mini-row .diff{grid-row:1/3;grid-column:3;flex-direction:column;align-items:flex-end;justify-content:center;min-width:0;gap:0;font-size:13px}
+ .mini-row .diff b{font-size:17px}
+ .mini-row .diff b .u,.mini-row>b .u{font-size:12px}
+ .mini-rows{gap:11px}
+ .mini-row>span:first-child{font-size:15px}
+ .bar-row{grid-template-columns:minmax(0,1fr) auto;gap:9px}
+ .bar-score{font-size:clamp(25px,6.9vw,32px)}
+ .bar-score .u{font-size:14px}
+ .axis span{font-size:12px}
+ .plant-line{grid-template-columns:auto 1fr;row-gap:3px}
+ .plant-line time{grid-column:2;grid-row:1;justify-self:end;font-size:12px;white-space:nowrap}
+ .plant-line b{grid-column:1/3;grid-row:2;text-align:left;font-size:21px;line-height:1.1}
+ .plant-line .u{font-size:14px}
+ .plant-lines{gap:13px}
+ .plant-line+.plant-line{padding-left:13px}
+ .plant-line>span{font-size:14px}
+ #plants[data-plant="1"] #drawing svg{height:auto}
+ .table .tr.columns{display:none}
+ .table .tr{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px;padding:13px 16px;text-align:left}
+ .table .tr>span:first-child{font-size:17px;align-self:center}
+ .table .tr>.num{font-size:22px;line-height:1.25;text-align:right}
+ .tr .num time{display:block;color:#cbdadd;font-size:13px;font-weight:400;margin-top:2px}
+ .table .tr .list-diff{font-size:14px;text-align:left}
+ .tr .list-diff i{display:inline;font-size:13px;font-style:normal;color:#b4c9d1;margin-right:4px}
+ .tr .list-diff b{font-size:15px;display:inline;margin-left:3px}
+ .list-diff:last-child{text-align:right!important}
+ .tr .list-diff b .u{font-size:12px}
+ .pair>div{display:flex;flex-direction:column;gap:1px}
+ .pair strong{margin:0;font-size:21px}
+ .pair>div+div{padding-left:14px}
+}
+@media(max-width:420px){
+ .plant-line>span{font-size:13px}
+ .plant-line time{font-size:12px}
+ .plant-line{column-gap:3px}
+ .plant-lines{gap:9px}
+ .plant-line+.plant-line{padding-left:9px}
+ .mini-row{grid-template-columns:1fr auto minmax(88px,1fr);gap:1px 6px}
+ .mini-row .diff b{font-size:16px}
+ .mini-row>b{font-size:19px}
+ .pair{padding:10px 14px;gap:8px}
+ .table .tr{gap:8px 2px;padding:13px}
+ .tr .list-diff i{margin-right:3px}
+}
+@media(max-width:375px){
+ .plant-line time{font-size:11px}
+ .plant-line b{font-size:19px}
+ .plant-lines{gap:5px}
+ .plant-line+.plant-line{padding-left:7px}
+ .table .tr>.list-diff{font-size:13px}
+ .tr .list-diff i{font-size:12px}
+ .tr .list-diff b{font-size:14px}
+ .mini-row>b{font-size:18px}
+ .axis span{font-size:11px}
+ .pair strong{font-size:19px}
+}
+@media(max-width:355px){
+ .plant-line>span{font-size:12px}
+ .mini-row{grid-template-columns:auto auto auto;gap:1px 4px}
+ .mini-row>b{font-size:16px}
+ .mini-row .diff b{font-size:15px}
+ .bar-name strong{font-size:15px}
+ .tr .list-diff i{display:block;font-size:13px}
+ .axis span:nth-child(3){display:none}
+ .pair strong{font-size:18px}
+}
+@media(max-height:750px) and (max-width:760px){
+ .plant-line b{font-size:19px}
+ .plant-line{row-gap:2px}
+ .mini-rows{gap:6px;padding-top:8px}
+ .mini-heading{padding-bottom:7px}
+ .mini-row .diff b{font-size:15px}
+ .mini-row>span:first-child{font-size:14px}
+ .mini-row>time{font-size:12px}
+}
+@media(max-height:680px) and (max-width:760px){
+ #miniCompare{padding-top:9px;padding-bottom:9px}
+ .plant-stop{height:67px}
+}
+
+
+/* Formal nationwide journey */
+nav{gap:clamp(10px,1.6vw,28px)}
+#reel{display:flex;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity;position:relative;padding-bottom:5px}
+#reel .stop{flex:0 0 clamp(110px,13vw,205px);scroll-snap-align:center}
+.mini-row>b,.mini-row>b .u{color:#ff777e}
+.mini-row .diff{min-width:158px}
+#miniCompare{width:clamp(505px,39vw,610px)}
+.reading-status{font-size:clamp(17px,1.6vw,25px);font-weight:800;letter-spacing:.04em;margin-top:10px;text-shadow:0 2px 6px #071923}
+.reading-status.good{color:#a6f4bb}.reading-status.warn{color:#ffda83}
+.scenic-caption{font-size:13px;color:#d5e3e5;margin:5px 0 0}
+#knowledgeBody{display:grid;gap:12px;max-width:1050px;margin:auto}
+#knowledgeBody details{border:1px solid #9de3dc50;background:#0a212df0;border-radius:13px;overflow:hidden}
+#knowledgeBody summary{cursor:pointer;padding:18px 23px;font-size:19px;font-weight:700;color:var(--gold)}
+#knowledgeBody details>div{padding:0 23px 20px;line-height:1.8}
+#knowledgeBody p{margin:10px 0;color:#e6eff5}
+#knowledgeBody a{color:#a4ece2;text-decoration:underline;overflow-wrap:anywhere}
+#knowledgeBody h4{color:var(--gold);margin:18px 0 8px}
+#knowledgeBody iframe{width:100%;aspect-ratio:16/9;border:0}
+#knowledgeBody button{border:1px solid #9de3dc70;padding:10px;border-radius:10px}
+#knowledgeBody img{max-width:100%}
+#wasteCompare p{border-bottom:1px solid #ffffff19;padding:6px 0}
+@media(max-width:1050px){nav{gap:10px}nav button{font-size:14px}}
+@media(max-width:760px){nav{gap:3px;justify-content:space-between}nav button{font-size:13px;gap:3px}nav i[data-icon]{font-size:14px}#miniCompare{width:100%;max-width:500px}#reel .stop{flex-basis:30vw}.mini-row .diff{min-width:0}.scenic-caption{font-size:12px}.reading-status{margin-top:6px}#knowledgeBody summary{font-size:17px;padding:15px}#knowledgeBody details>div{padding:0 15px 15px}}
+@media(max-width:390px){nav button{font-size:12px}nav i[data-icon]{display:none}.mini-row .diff{font-size:12px}}
