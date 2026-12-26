@@ -272,3 +272,7 @@ body[data-view=plants] .shade{background:linear-gradient(180deg,#041320de,rgba(3
 /* Preserve separate official statistics and monitoring timestamps on narrow screens. */
 #statStamp{white-space:pre-line;text-align:left;overflow-wrap:anywhere}.inventory-source{align-items:flex-start}.metric>span{white-space:normal;display:block}.plant-count{white-space:nowrap}
 @media(max-width:530px){.stat-pair .metric{min-width:0}.stat-pair .metric>span{font-size:13px}.inventory-source{font-size:12px}}
+
+/* Cute numbered monitoring-position diagram. */
+.capacity-denominator{font-size:.60em;color:#e8d6a1;font-weight:650;letter-spacing:-.025em;white-space:nowrap}.cask-unavailable{padding:24px;color:#d2e0e3;text-align:center}.cute-casks{font-family:DM,Microsoft JhengHei,sans-serif}.cute-casks .slot-other{opacity:.76}#drawing .cute-casks{height:clamp(165px,23svh,330px)}
+@media(max-width:530px){#drawing .cute-casks{height:auto;max-height:140px}.capacity-denominator{font-size:.58em}#storageDetail .enlarged .cute-casks{max-height:43svh}}

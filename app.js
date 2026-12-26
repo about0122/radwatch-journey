@@ -262,7 +262,7 @@ async function refresh(){
 }
 function renderKnowledge(){if(!$('knowledgeBody').children.length){$('knowledgeBody').innerHTML=KNOWLEDGE_HTML;const wp=$('wastePlay');if(wp)wp.onclick=()=>{const v=$('wasteVideo');if(v){v.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/jBp1FNceTTA" title="乾貯護箱撞擊試驗" loading="lazy" allowfullscreen></iframe>';wp.hidden=true}}}renderKnowledgeData()}
 function renderKnowledgeData(){
- const c=$('wasteCasks');if(c)c.innerHTML=PLANTS.slice(0,2).map(p=>{const i=monitoredInventory(p);return '<p><strong>'+p.title+'：'+(i.monitor?i.count+' 箱（監測推估） · '+num(i.count*p.perCask)+' 束（滿載推估）':i.count+' 箱（官方統計）')+'</strong><br>'+officialLine(p,i)+(i.monitor?'<br>'+monitoringLine(i):' · 尚無監測推估')+'</p>'}).join('');
+ const c=$('wasteCasks');if(c)c.innerHTML=PLANTS.slice(0,2).map(p=>{const i=monitoredInventory(p);return '<p><strong>'+p.title+'：'+(i.monitor?i.count+' / '+i.monitor.total+' 箱（共 '+num(i.count*p.perCask)+' 束）':'台電監測資料待更新')+'</strong>'+(i.monitor?'<br>'+monitoringLine(i)+' · 每箱 '+p.perCask+' 束換算':'')+'</p>'}).join('');
  const b=$('wasteCompare');if(b){const all=sourceData.filter(r=>[dry,dry2].includes(r.network)&&refs.some(x=>x.station===r.station));b.innerHTML=all.map(r=>'<p>'+readingLabel(r)+'　<strong>'+doseText(r.value)+'</strong>　'+short(r.time)+(fresh(r)?'':'（待更新）')+'</p>').join('')+'<p>台北市測站</p>'+stations.filter(r=>r.network==='台北市監測網').map(r=>'<p>'+r.station+'　<strong>'+doseText(r.value)+'</strong>　'+short(r.time)+(fresh(r)?'':'（待更新）')+'</p>').join('')}
 }
 function syncLabels(){

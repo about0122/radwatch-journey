@@ -1,5 +1,5 @@
 'use strict';
-// Official inventory and HA temperature-monitoring estimates are independent.
+// Display the latest Taipower monitoring data from the existing HA snapshot.
 const dry2='核二廠乾貯';
 const FUEL_DATE='2026-12-10';
 const REPORT_URL='https://ppg.ly.gov.tw/ppg/SittingAttachment/download/2026120289/40104250891060222006.pdf#page=89';
@@ -50,6 +50,10 @@ function refreshMonitoring(feed,publish,save=true){
   if(!m||m.schema_version!==1||m.plant!==p.title||m.source_url!==tempSources[index]||m.assemblies_per_cask!==p.perCask)continue;
   const active=m.active_casks,observed=m.previously_observed_casks,offline=m.offline_casks;
   const cap=index===0?30:27;
+  const slots=Array.isArray(m.casks)?m.casks:[];
+  const positions=slots.map(c=>c?.number);
+  if(!Number.isInteger(m.unconfirmed_positions)||slots.length!==observed+m.unconfirmed_positions||slots.length<1||slots.length>cap||new Set(positions).size!==slots.length||positions.some(n=>!Number.isInteger(n)||n<1||n>slots.length))continue;
+  if(slots.filter(c=>c.monitor_state==='active').length!==active||slots.filter(c=>c.monitor_state==='active'||c.ever_active===true).length!==observed)continue;
   if(![active,observed,offline].every(Number.isInteger)||active<0||observed<1||observed>cap||active>observed||offline!==observed-active)continue;
   const date=monitorTime(m.official_time),fetched=monitorTime(m.fetched_at),published=monitorTime(publish);
   if(!date||!fetched||!published)continue;
@@ -58,7 +62,7 @@ function refreshMonitoring(feed,publish,save=true){
   const prior=monitoringByPlant[p.title];
   if(prior&&(fetched<prior.fetched||observed<prior.count))continue;
   if(save)monitorMissing.delete(p.title);
-  monitoringByPlant[p.title]={count:observed,active,offline,date,fetched,url:tempSources[index],raw:m,publish:published};
+  monitoringByPlant[p.title]={count:observed,active,offline,total:slots.length,date,fetched,url:tempSources[index],raw:m,publish:published};
  }
  if(save)try{localStorage.setItem(cacheKey,JSON.stringify(monitoringByPlant))}catch{}
 }
@@ -72,13 +76,16 @@ function monitoredInventory(p){
  const stale=fetchFailed||monitorMissing.has(p.title)||Date.now()-timeMs(monitor.fetched)>900000||Date.now()-timeMs(monitor.date)>900000;
  return {...official,count:monitor.count,official,monitor,stale};
 }
-function officialLine(p,status){
- const o=status.official;
- return '核安會官方統計：'+o.count+' 箱、'+num(o.baseline?p.total:o.count*p.perCask)+' 束（'+o.date.replaceAll('-','/')+'）';
-}
 function monitoringLine(status){
  const m=status.monitor;
- return '台電溫度監測 '+m.date.replaceAll('-','/')+(status.stale?'（保留最近資料）':'')+(m.offline?' · '+m.offline+' 箱曾有訊號、目前離線':'');
+ return '台電即時監測　'+m.date.replaceAll('-','/')+(status.stale?'（最近資料）':'')+(m.offline?' · '+m.offline+' 箱訊號暫時中斷':'');
+}
+function monitorSummary(p,row){
+ if(!row.monitor)return '台電監測資料待更新';
+ return '台電後端網站統計：'+row.count+'箱/'+row.monitor.total+'箱（共'+num(row.count*p.perCask)+' 束）';
+}
+function caskRatio(row){
+ return row.monitor?row.count+'<span class="capacity-denominator"> / '+row.monitor.total+'</span>':'—';
 }
 function plantFromHash(){
  const m=location.hash.match(/^#plant-([123])$/);
@@ -119,21 +126,21 @@ function renderPlant(animate=true){
  const metric=(label,n,unit)=>'<div class="metric"><span>'+label+'</span><div><b>'+n+'</b><span>'+unit+'</span></div></div>';
  $('inventory').innerHTML=pool?
  metric('用過燃料池合計',num(p.total),'束')+'<div class="metric planning"><span>室內乾貯</span><div>規劃中</div></div>':
- metric(status.monitor?'室外乾貯護箱（推估）':p.kind,status.count,'箱')+
- metric(status.monitor?'用過核燃料（推估）':status.baseline?'用過核燃料':'滿載估算',num(status.monitor?status.count*p.perCask:status.baseline?p.total:status.count*p.perCask),'束');
- $('statStamp').textContent=status.monitor?monitoringLine(status)+'\n'+officialLine(p,status):(status.baseline?'核安會統計':'護箱統計')+'　'+status.date.replaceAll('-','/')+(pool?'':'（尚無監測推估）')+'　·　查看依據';
+ metric('室外乾貯護箱',caskRatio(status),'箱')+
+ metric('用過核燃料',status.monitor?num(status.count*p.perCask):'—','束');
+ $('statStamp').textContent=pool?'核安會統計　'+status.date.replaceAll('-','/')+'　·　查看依據':status.monitor?monitoringLine(status)+' · 每箱 '+p.perCask+' 束換算':'台電監測資料待更新';
  $('readingTitle').textContent=pool?'鄰近環境測站':'乾貯站輻射劑量率';
  const monitored=pool?['後壁湖','墾丁'].map(name=>stations.find(r=>r.station===name&&r.network===national)):
  ['乾貯北站','乾貯南站'].map(name=>sourceData.find(r=>r.network===p.network&&r.station===name));
  $('plantLines').innerHTML=monitored.map(r=>'<div class="plant-line"><span>'+pretty(r)+'</span><time>'+displayTime(r)+'</time><b>'+doseHTML(r.value)+'</b></div>').join('');
  $('localCompare').textContent=plantIndex===1?'比較核二與核一乾貯南北站':'比較'+p.station+'站與核一乾貯南北站';
- $('drawing').innerHTML=pool?drawPools('s'):drawCasks(status.count,plantIndex,'s');
+ $('drawing').innerHTML=pool?drawPools('s'):drawCasks(status,plantIndex,'s');
  $('modelLabel').textContent=(pool?'兩座燃料池示意':'護箱數量示意')+'　·　放大查看';
- $('storageModel').setAttribute('aria-label','放大查看'+p.title+(pool?'兩座用過燃料池':status.count+' 箱乾貯護箱')+'示意圖');
+ $('storageModel').setAttribute('aria-label','放大查看'+p.title+(pool?'兩座用過燃料池':(status.monitor?status.count+' / '+status.monitor.total+' 箱乾貯護箱':'乾貯箱位'))+'示意圖');
  $('position').textContent=ordered(plantIndex+1);
  [...$('plantReel').children].forEach((el,i)=>{
-  const q=PLANTS[i],count=monitoredInventory(q).count;
-  const tag=count===null?'燃料池':count+' 箱'+(monitoringByPlant[q.title]?'（推估）':'');
+  const q=PLANTS[i],row=monitoredInventory(q);
+  const tag=q.casks===null?'燃料池':row.monitor?row.count+' / '+row.monitor.total+' 箱':'待更新';
   el.querySelector('.plant-count').textContent=tag;
   el.setAttribute('aria-label',q.title+' '+tag);
   if(i===plantIndex)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');
@@ -145,49 +152,45 @@ function renderPlant(animate=true){
 function showStorage(){
  const p=PLANTS[plantIndex],row=monitoredInventory(p),pool=p.casks===null;
  $('detailTitle').textContent=p.title+'　'+(pool?'用過燃料池':'乾式貯存護箱');
- $('detailFigure').innerHTML=pool?drawPools('z'):drawCasks(row.count,plantIndex,'z',matchMedia('(max-width:530px)').matches);
- const line=pool?'1,879 束 ＋ 1,906 束 ＝ 3,785 束':row.count+' 箱 × '+p.perCask+' 束／箱 ＝ '+num(row.monitor?row.count*p.perCask:row.baseline?p.total:row.count*p.perCask)+' 束';
- $('calculation').textContent=(row.monitor||!row.baseline?'滿載推估　':'')+line;
- $('detailCopy').textContent=row.monitor?officialLine(p,row)+'。台電監測有訊號的箱位為 '+row.monitor.active+' 箱，曾觀測到 '+row.monitor.count+' 箱。燃料束數依每箱滿載容量推估，並非官方確認入貯數量。':row.baseline?p.description:'護箱數採最新公開紀錄。燃料束數依每箱滿載容量估算，實際貯存量請以核安會統計為準。';
- $('detailFoot').textContent=(row.monitor?monitoringLine(row):'統計至 '+row.date.replaceAll('-','/'))+'。'+(pool?'兩池圖示只標示貯存量，水面與尺寸為示意。':'每個圖示代表一箱。排列和比例僅供示意。');
- if(plantIndex===1)$('detailFoot').textContent+='護箱外觀參考核一廠照片。';
+ $('detailFigure').innerHTML=pool?drawPools('z'):drawCasks(row,plantIndex,'z',matchMedia('(max-width:530px)').matches);
+ $('calculation').textContent=pool?'1,879 束 ＋ 1,906 束 ＝ 3,785 束':row.monitor?'目前已放置 '+row.count+' 箱':'台電監測資料待更新';
+ $('detailCopy').textContent=pool?p.description:monitorSummary(p,row);
+ $('detailFoot').textContent=pool?'統計至 '+row.date.replaceAll('-','/')+'。兩池圖示只標示貯存量，水面與尺寸為示意。':row.monitor?monitoringLine(row)+' · 每箱 '+p.perCask+' 束換算 · 箱位示意':'尚無最新箱位資料';
  const sources=$('detailSources');sources.replaceChildren();
  function addLink(title,url){const a=document.createElement('a');a.textContent=title;a.href=url;a.target='_blank';a.rel='noopener noreferrer';sources.append(a)}
- if(row.monitor)addLink('台電即時溫度監測',row.monitor.url);
- if(!row.baseline)addLink('護箱數量來源',row.url);
- addLink('核安會燃料貯存表',NUSC_URL);
- addLink('核安會書面報告',REPORT_URL);
- if(pool)addLink('台電核三乾貯計畫','https://service.taipower.com.tw/nbmi/dry-cask-storage/8/');
+ if(pool){
+  addLink('核安會燃料貯存表',NUSC_URL);
+  addLink('核安會書面報告',REPORT_URL);
+  addLink('台電核三乾貯計畫','https://service.taipower.com.tw/nbmi/dry-cask-storage/8/');
+ }else addLink('台電即時溫度監測',tempSources[plantIndex]);
  if(!$('storageDetail').open){$('storageDetail').showModal();resetTimer();}
 }
 
 
-function drawCasks(count,plant,prefix,compact=false){
- if(!Number.isInteger(count)||count<1||count>100)return '';
- const key='pad-'+prefix;
- const rows=compact?Math.ceil(count/5):count<=6?1:count<=18?2:Math.ceil(count/10);
- const cols=Math.ceil(count/rows);
- const pitch=cols===2?121:102;
- const rise=109;
- const w=cols*pitch+34,h=139+(rows-1)*rise;
- const mid=w/2;
- // Repeat one cut-out of the pictured shield for each reported cask. Rows adapt to the available space.
- let s='<svg class="cask-art" role="img" aria-label="共 '+count+' 箱，依數量排列的示意圖" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">';
- s+='<defs><linearGradient id="'+key+'" x1=".3" y1="0" x2=".4" y2="1"><stop stop-color="#e8dece"/><stop offset="1" stop-color="#8e9fa8"/></linearGradient>';
- s+='<radialGradient id="'+key+'-shadow"><stop stop-color="#101b27" stop-opacity=".93"/><stop offset="1" stop-color="#152433" stop-opacity="0"/></radialGradient></defs>';
- const left=cols===2?25:34,foot=h-12;
- s+='<path d="M4 '+foot+'h'+(w-8)+'v6H4Z" fill="#53646f"/><path d="M4 '+foot+'L'+left+' 82H'+(w-left)+'L'+(w-4)+' '+foot+'Z" fill="url(#'+key+')" stroke="#c9d4d5" stroke-width="1.3"/>';
- for(let row=0;row<rows;row++){
-   const n=Math.floor(count/rows)+(row>=rows-count%rows?1:0);
-   const scale=1-.045*(rows-1-row)/Math.max(1,rows-1);
-   const y=row*rise+2;
-   for(let i=0;i<n;i++){
-     const x=mid+(i-(n-1)*.5)*pitch*scale;
-     s+='<g transform="translate('+x+' '+y+') scale('+scale+')">';
-     s+='<ellipse cx="1" cy="115" rx="62" ry="10" fill="url(#'+key+'-shadow)"/>';
-     s+='<image class="one-cask" href="art/cask.webp" x="-49" y="0" width="98" height="117.6" preserveAspectRatio="xMidYMid meet"/></g>';
-   }
+function drawCasks(row,plant,prefix,compact=false){
+ // Cute schematic of monitoring position IDs, not a physical site plan.
+ const m=row.monitor;
+ if(!m)return '<div class="cask-unavailable">台電監測資料待更新</div>';
+ const total=m.total,byId=new Map(m.raw.casks.map(c=>[c.number,c]));
+ const numbers=Array.from({length:total},(_,i)=>i+1);
+ let rows;
+ if(plant===0&&total===25&&!compact)rows=[[25,22,19,16,13],[24,21,18,15,12,10,8,6,4,2],[23,20,17,14,11,9,7,5,3,1]];
+ else{
+  const cols=compact?5:Math.ceil(total/3);
+  rows=Array.from({length:Math.ceil(total/cols)},(_,r)=>numbers.slice(r*cols,(r+1)*cols));
  }
+ const cols=Math.max(...rows.map(r=>r.length)),w=cols*52+14,h=rows.length*57+30;
+ let s='<svg class="cask-art cute-casks" role="img" aria-label="台電監測箱位 '+total+'，有訊號 '+m.active+'，其餘 '+(total-m.active)+'" viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">';
+ for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length;c++){
+  const n=rows[r][c],slot=byId.get(n),active=slot?.monitor_state==='active',offline=!active&&slot?.ever_active===true;
+  const color=active?['#90bca2','#c9ded1','#18382a','#9cadb4']:offline?['#c0a46a','#ead4a2','#46341a','#9d8a63']:['#59616a','#777f87','#a5adb4','#59616a'];
+  s+='<g class="cask-slot '+(active?'slot-active':offline?'slot-offline':'slot-other')+'" data-slot="'+n+'" transform="translate('+(c*52+7)+' '+(r*57+3)+')"><title>箱位 '+n+'：'+(active?'有監測訊號':offline?'訊號暫時中斷':'未顯示監測訊號')+'</title>';
+  s+='<rect x="2" y="10" width="40" height="39" rx="3" fill="'+color[0]+'"/><ellipse cx="22" cy="10" rx="20" ry="7" fill="'+color[1]+'"/><rect x="0" y="46" width="44" height="5" rx="1" fill="'+color[3]+'"/><text x="22" y="34" text-anchor="middle" font-size="15" font-weight="700" fill="'+color[2]+'">'+n+'</text></g>';
+ }
+ const y=rows.length*57+16;
+ const label=(x,fill,t)=>'<rect x="'+x+'" y="'+(y-10)+'" width="11" height="11" rx="2" fill="'+fill+'"/><text x="'+(x+16)+'" y="'+y+'" fill="#f1f5f6" font-size="12" font-weight="600">'+t+'</text>';
+ if(m.offline)s+=label(5,'#90bca2','有訊號 '+m.active+' 箱')+label(Math.floor(w/3)+4,'#c0a46a','離線 '+m.offline+' 箱')+label(Math.floor(2*w/3)+4,'#777f87','其餘 '+(total-m.count)+' 箱');
+ else s+=label(Math.max(3,w/2-115),'#90bca2','有訊號 '+m.active+' 箱')+label(w/2+12,'#777f87','其餘 '+(total-m.active)+' 箱');
  return s+'</svg>';
 }
 function drawPools(prefix){
