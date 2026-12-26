@@ -45,7 +45,7 @@ function delta(r,b){
  const d=difference(r,b);
  return d===null?{word:'缺資料',n:'',text:'缺資料'}:{word:d>0?'高':d<0?'低':'相同',n:d===0?'':fixed(Math.abs(d)/1000),text:d===0?'相同':(d>0?'高 ':'低 ')+fixed(Math.abs(d)/1000)};
 }
-let stations,refs,dateMark,active=0,selected=national+'|阿里山',mode='tour',area='全部',playing=true,timer=null,tipTimer=null,batch=null,sourceData=INITIAL,fetchFailed=false,fetchBusy=false;
+let stations,refs,dateMark,active=ROUTE.findIndex(t=>t[1]==='台北市'),selected=national+'|台北',mode='tour',area='全部',playing=true,timer=null,tipTimer=null,batch=null,sourceData=INITIAL,fetchFailed=false,fetchBusy=false;
 const routeStation=i=>stations.find(r=>r.station===ROUTE[i][0]&&r.network===national);
 const selectedStation=()=>stations.find(r=>key(r)===selected)||routeStation(active);
 const countyStationGroups={
@@ -134,7 +134,8 @@ function renderTour(animate=true){
  if(animate){void f.offsetWidth;f.classList.add('enter')}
 }
 function advance(direction){if(mode==='plants')movePlant(plantIndex+direction);else jump(active+direction)}
-function jump(n){active=(n+ROUTE.length)%ROUTE.length;selected=key(routeStation(active));renderTour();resetTimer()}
+let initialLocationPending=true;
+function jump(n){initialLocationPending=false;active=(n+ROUTE.length)%ROUTE.length;selected=key(routeStation(active));renderTour();resetTimer()}
 function togglePlaying(on){
  playing=on;
  $('play').setAttribute('aria-pressed',String(on));
@@ -146,7 +147,7 @@ function togglePlaying(on){
 function resetTimer(){
  clearTimeout(timer);
  const bar=$('progress');bar.style.transition='none';bar.style.transform='scaleX(0)';
- if(!playing||!['tour','plants'].includes(mode)||document.hidden||$('info').open||$('storageDetail').open)return;
+ if(initialLocationPending||!playing||!['tour','plants'].includes(mode)||document.hidden||$('info').open||$('storageDetail').open)return;
  const seconds=Number($('speed').value);
  void bar.offsetWidth;
  bar.style.transition='transform '+seconds+'s linear';
@@ -154,7 +155,7 @@ function resetTimer(){
  timer=setTimeout(()=>advance(1),seconds*1000);
 }
 function openMode(name){
- mode=name;document.body.dataset.view=name;
+ initialLocationPending=false;mode=name;document.body.dataset.view=name;
  ['tour','plants','compare','knowledge','list'].forEach(id=>$(id).hidden=id!==name);
  document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.open===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const which=name==='plants'?'plantDeck':'tourDeck';
@@ -257,7 +258,7 @@ function wire(){
  syncLabels();
  matchMedia('(max-width:419px)').addEventListener('change',syncLabels);
  document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)openMode(b.dataset.open)};
- $('home').onclick=()=>{selected=key(routeStation(0));openMode('tour')};
+ $('home').onclick=()=>{selected=key(routeStation(ROUTE.findIndex(t=>t[1]==='台北市')));openMode('tour')};
  $('play').onclick=()=>togglePlaying(!playing);
  $('speed').onchange=resetTimer;
  $('prev').onclick=()=>advance(-1);
@@ -290,7 +291,16 @@ function wire(){
  main.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*2)advance(dx<0?1:-1)},{passive:true});
  }
 }
-setData(INITIAL,INITIAL_BATCH);initArt();wire();initPlants();if(!plantFromHash()){renderTour(false);togglePlaying(playing)}
+setData(INITIAL,INITIAL_BATCH);initArt();wire();initPlants();if(!plantFromHash()){
+ renderTour(false);togglePlaying(playing);
+ initialCounty().then(county=>{
+  if(!initialLocationPending)return;
+  initialLocationPending=false;
+  const index=ROUTE.findIndex(t=>t[1]===county);
+  if(mode==='tour')jump(index<0?ROUTE.findIndex(t=>t[1]==='台北市'):index);
+  else resetTimer();
+ });
+}else{initialLocationPending=false;resetTimer()}
 refresh();setInterval(refresh,60000);
 
 
