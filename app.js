@@ -236,9 +236,20 @@ async function refresh(){
  $('refresh').disabled=true;$('loadMessage').textContent='正在讀取公開快照…';
  const ctrl=new AbortController();const stop=setTimeout(()=>ctrl.abort(),45000);
  try{
-  const res=await fetch('https://raw.githubusercontent.com/about0122/radwatch-taiwan/main/snapshot.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
-  if(!res.ok)throw Error('目前無法連線');
-  const {list,publish,casks}=parseFeed(await res.json());
+  const base='https://raw.githubusercontent.com/about0122/radwatch-taiwan/main/';
+  const options={cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal};
+  let feed;
+  try {
+   const res=await fetch(base+'latest.json',options);
+   if(!res.ok)throw Error('即時資料尚未提供');
+   feed=parseFeed(await res.json());
+   if(Date.now()-timeMs(feed.publish)>900000)throw Error('即時資料逾時');
+  }catch{
+   const res=await fetch(base+'snapshot.json',options);
+   if(!res.ok)throw Error('目前無法連線');
+   feed=parseFeed(await res.json());
+  }
+  const {list,publish,casks}=feed;
   fetchFailed=false;refreshCasks(casks,publish);
   setData(list,publish);renderActive();$('loadMessage').textContent='已檢查公開快照；監測資料以官方時間為準。';
  }catch(e){fetchFailed=true;$('about').querySelector('span').textContent='最近快照';renderActive();$('loadMessage').textContent='目前無法取得更新資料，已保留最近實測快照。'}
