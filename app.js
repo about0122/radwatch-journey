@@ -234,7 +234,7 @@ function parseFeed(raw){
    const ok=r&&r[3]==='μSv/h'&&r[7]==='成功'&&r[2]!==null&&String(r[2]).trim()!==''&&valid(v)&&time;
    return {...meta,value:ok?v:null,time, retrieved:formatTime(r?.[5]),quality:q.status||'missing',maxAge:q.max_age_seconds||900};
  });
- return {list,publish,casks:raw.casks};
+ return {list,publish,casks:raw.casks,caskMonitoring:raw.caskMonitoring};
 }
 async function refresh(){
  if(fetchBusy)return;fetchBusy=true;
@@ -254,15 +254,15 @@ async function refresh(){
    if(!res.ok)throw Error('目前無法連線');
    feed=parseFeed(await res.json());
   }
-  const {list,publish,casks}=feed;
-  fetchFailed=false;refreshCasks(casks,publish);
+  const {list,publish,casks,caskMonitoring}=feed;
+  fetchFailed=false;refreshCasks(casks,publish);refreshMonitoring(caskMonitoring,publish);
   setData(list,publish);renderActive();$('loadMessage').textContent='已檢查公開快照；監測資料以官方時間為準。';
  }catch(e){fetchFailed=true;$('about').querySelector('span').textContent='最近快照';renderActive();$('loadMessage').textContent='目前無法取得更新資料，已保留最近實測快照。'}
  finally{clearTimeout(stop);$('refresh').disabled=false;fetchBusy=false}
 }
 function renderKnowledge(){if(!$('knowledgeBody').children.length){$('knowledgeBody').innerHTML=KNOWLEDGE_HTML;const wp=$('wastePlay');if(wp)wp.onclick=()=>{const v=$('wasteVideo');if(v){v.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/jBp1FNceTTA" title="乾貯護箱撞擊試驗" loading="lazy" allowfullscreen></iframe>';wp.hidden=true}}}renderKnowledgeData()}
 function renderKnowledgeData(){
- const c=$('wasteCasks');if(c)c.innerHTML=PLANTS.slice(0,2).map(p=>{const i=inventoryByPlant[p.title];return '<p>'+p.title+'：'+i.count+' 箱（官方統計日 '+i.date+'）</p>'}).join('');
+ const c=$('wasteCasks');if(c)c.innerHTML=PLANTS.slice(0,2).map(p=>{const i=monitoredInventory(p);return '<p><strong>'+p.title+'：'+(i.monitor?i.count+' 箱（監測推估） · '+num(i.count*p.perCask)+' 束（滿載推估）':i.count+' 箱（官方統計）')+'</strong><br>'+officialLine(p,i)+(i.monitor?'<br>'+monitoringLine(i):' · 尚無監測推估')+'</p>'}).join('');
  const b=$('wasteCompare');if(b){const all=sourceData.filter(r=>[dry,dry2].includes(r.network)&&refs.some(x=>x.station===r.station));b.innerHTML=all.map(r=>'<p>'+readingLabel(r)+'　<strong>'+doseText(r.value)+'</strong>　'+short(r.time)+(fresh(r)?'':'（待更新）')+'</p>').join('')+'<p>台北市測站</p>'+stations.filter(r=>r.network==='台北市監測網').map(r=>'<p>'+r.station+'　<strong>'+doseText(r.value)+'</strong>　'+short(r.time)+(fresh(r)?'':'（待更新）')+'</p>').join('')}
 }
 function syncLabels(){

@@ -268,3 +268,7 @@ body[data-view=plants] .shade{background:linear-gradient(180deg,#041320de,rgba(3
  .two-plants .track{height:14px}
 }
 
+
+/* Preserve separate official statistics and monitoring timestamps on narrow screens. */
+#statStamp{white-space:pre-line;text-align:left;overflow-wrap:anywhere}.inventory-source{align-items:flex-start}.metric>span{white-space:normal;display:block}.plant-count{white-space:nowrap}
+@media(max-width:530px){.stat-pair .metric{min-width:0}.stat-pair .metric>span{font-size:13px}.inventory-source{font-size:12px}}
