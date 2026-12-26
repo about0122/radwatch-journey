@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#071922">
 <meta name="description" content="走訪台灣22縣市與合歡山，沿途看各地的環境輻射劑量率，與核一廠乾貯北站、南站逐一對照，走訪核一、核二及核三廠，查看用過核燃料貯存數量。">
 <title>RADWATCH TAIWAN｜輻射環島巡航</title>
-<link rel="icon" type="image/svg+xml" href="brand.svg">
+<link rel="icon" type="image/jpeg" href="channel-icon.jpg">
 <link rel="preload" as="image" href="art/alishan.webp">
 <link rel="preload" as="image" href="art/cask.webp">
 <link rel="preload" as="font" type="font/woff" crossorigin href="place.woff">
@@ -15,10 +15,10 @@
 <script defer src="readings.js"></script>
 <script defer src="knowledge.js"></script>
 <link rel="stylesheet" href="plants.css">
-<link rel="stylesheet" href="rates.css">
+<link rel="stylesheet" href="rates.css?v=7">
 <script defer src="plants.js"></script>
 <script defer src="location.js"></script>
-<script defer src="app.js?v=6"></script>
+<script defer src="app.js?v=7"></script>
 </head>
 <body data-view="tour">
 <div class="scenery" aria-hidden="true">
@@ -27,14 +27,15 @@
 </div>
 <header>
  <button type="button" id="home" class="brand" aria-label="RADWATCH TAIWAN 回到阿里山">
-   <img alt="" src="brand.svg"><span>RADWATCH<small>TAIWAN</small></span>
+   <img alt="核能棒頻道" src="channel-icon.jpg"><span>RADWATCH<small>TAIWAN</small></span>
  </button>
  <nav aria-label="瀏覽模式">
   <button data-open="tour" aria-current="page"><i data-icon="compass"></i>環島巡航</button>
   <button data-open="plants"><i data-icon="plant"></i>核電廠</button>
-  <button data-open="compare"><i data-icon="bars"></i>乾貯比較</button>
+  <button data-open="compare"><i data-icon="bars"></i>背景輻射值比較</button>
   <button data-open="knowledge"><i data-icon="book"></i>核能知識</button>
   <button data-open="list"><i data-icon="grid"></i>全台測站</button>
+  <a class="youtube-link" href="https://www.youtube.com/channel/UCL80vn7Jpf3RDfIc_0LRpZw/" target="_blank" rel="noopener noreferrer"><img src="youtube.svg" alt="">核能棒 YouTube</a>
  </nav>
  <div class="tools">
   <button id="about" aria-label="實測快照與資料來源" title="查看快照與資料來源"><i data-icon="history"></i><span>實測快照</span><time id="snapshot"></time><i data-icon="info"></i></button>
@@ -96,16 +97,17 @@
    <div id="plantReel" aria-label="選擇核電廠"></div>
   </section>
  </section>
- <section id="compare" class="sub" hidden aria-label="核一廠乾貯站比較圖">
+ <section id="compare" class="sub" hidden aria-label="背景輻射值比較">
    <div class="subhead">
     <div><div class="kicker"><i data-icon="bars"></i>環境輻射劑量率</div>
-     <h2 id="chartTitle">核一廠乾貯站比較</h2>
+     <h2 id="chartTitle">核一廠室外乾貯設施比較</h2>
     </div>
     <div class="subtools">
      <button class="btn" id="changeStation"><i data-icon="search"></i>選擇測站</button>
      <button class="btn gold" id="download"><i data-icon="card"></i>下載圖卡</button>
     </div>
    </div>
+   <div class="plant-select" id="comparePlant" role="group" aria-label="選擇比較乾貯設施"><button type="button" data-plant="1" aria-pressed="true">核一廠室外乾貯設施</button><button type="button" data-plant="2" aria-pressed="false">核二廠室外乾貯設施</button></div>
    <div class="chart-block">
     <div class="chart-header"><strong id="compareTitle"></strong></div>
     <div class="bars" id="bars" role="img"></div>

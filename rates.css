@@ -161,3 +161,24 @@ nav{gap:clamp(10px,1.6vw,28px)}
 @media(max-width:1050px){nav{gap:10px}nav button{font-size:14px}}
 @media(max-width:760px){nav{gap:3px;justify-content:space-between}nav button{font-size:13px;gap:3px}nav i[data-icon]{font-size:14px}#miniCompare{width:100%;max-width:500px}#reel .stop{flex-basis:30vw}.mini-row .diff{min-width:0}.scenic-caption{font-size:12px}.reading-status{margin-top:6px}#knowledgeBody summary{font-size:17px;padding:15px}#knowledgeBody details>div{padding:0 15px 15px}}
 @media(max-width:390px){nav button{font-size:12px}nav i[data-icon]{display:none}.mini-row .diff{font-size:12px}}
+
+/* V7: channel identity, plant selector, and compact comparison footer. */
+.brand img{aspect-ratio:1;border-radius:50%;object-fit:cover}
+nav{gap:clamp(8px,1.2vw,22px)}
+nav .youtube-link{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:clamp(13px,1vw,16px);font-weight:700;color:#e6eff5;text-decoration:none;height:100%}
+nav .youtube-link:hover{color:var(--gold)}
+nav .youtube-link img{width:23px;height:auto;flex:none}
+nav button{letter-spacing:0}
+.plant-select{display:flex;gap:4px;max-width:100%;width:max-content;border:1px solid var(--line);border-radius:12px;padding:4px;background:#061923bd;margin:0 0 16px}
+.plant-select button{font-weight:700;font-size:15px;color:var(--wash);padding:9px 16px;border-radius:8px;white-space:nowrap}
+.plant-select button[aria-pressed="true"]{background:var(--gold);color:#0c222b}
+.plant-select button:hover:not([aria-pressed="true"]){background:#ffffff12}
+.bar-row.dry-reading .bar-score,.mini-row>b{color:#ff7777}
+.interpret{gap:10px 20px;flex-wrap:wrap;font-size:clamp(13px,1vw,16px)}
+.interpret>div{white-space:nowrap}
+.interpret strong{font-size:clamp(16px,1.15vw,20px)}
+.interpret .oil-threshold,.interpret .oil-threshold strong{color:#ff7777;font-weight:700;text-decoration:none;white-space:nowrap}
+.interpret .oil-threshold:hover{text-decoration:underline}
+@media(min-width:1250px){.interpret{display:grid;grid-template-columns:max-content max-content max-content;justify-content:space-between;gap:9px;font-size:clamp(12px,.93vw,16px)}.interpret strong{font-size:clamp(13px,1vw,17px)}}
+@media(max-width:1250px){nav{overflow-x:auto;scrollbar-width:none;justify-content:flex-start;min-width:0}nav::-webkit-scrollbar{display:none}nav .youtube-link{font-size:13px}}
+@media(max-width:760px){nav{justify-content:flex-start;gap:13px;overflow-x:auto}nav button,nav .youtube-link{flex-shrink:0;font-size:13px}nav .youtube-link img{width:18px}.plant-select{width:100%}.plant-select button{flex:1;font-size:clamp(12px,3.2vw,15px);padding:9px 5px}.interpret{display:flex;gap:8px 12px;align-items:flex-start}.interpret>div{white-space:normal}}

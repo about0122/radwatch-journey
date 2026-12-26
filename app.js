@@ -45,7 +45,7 @@ function delta(r,b){
  const d=difference(r,b);
  return d===null?{word:'缺資料',n:'',text:'缺資料'}:{word:d>0?'高':d<0?'低':'相同',n:d===0?'':fixed(Math.abs(d)/1000),text:d===0?'相同':(d>0?'高 ':'低 ')+fixed(Math.abs(d)/1000)};
 }
-let stations,refs,dateMark,active=ROUTE.findIndex(t=>t[1]==='台北市'),selected=national+'|台北',mode='tour',area='全部',playing=true,timer=null,tipTimer=null,batch=null,sourceData=INITIAL,fetchFailed=false,fetchBusy=false;
+let stations,refs,dateMark,active=ROUTE.findIndex(t=>t[1]==='台北市'),selected=national+'|台北',comparePlant=1,mode='tour',area='全部',playing=true,timer=null,tipTimer=null,batch=null,sourceData=INITIAL,fetchFailed=false,fetchBusy=false;
 const routeStation=i=>stations.find(r=>r.station===ROUTE[i][0]&&r.network===national);
 const selectedStation=()=>stations.find(r=>key(r)===selected)||routeStation(active);
 const countyStationGroups={
@@ -170,33 +170,38 @@ function openMode(name){
  togglePlaying(playing);
  window.scrollTo(0,0);
 }
+const OIL_URL='https://www.nusc.gov.tw/share/file/law/3PNCJ~vzeADoRA5uphDSBw__.pdf#page=81';
+const OIL_LABEL='核災緊急疏散標準';
+const OIL_VALUE='500.000 μSv/h';
 function chartData(){
  const pair=selected===dry2;
- const selectedRows=pair?refs.map(b=>sourceData.find(r=>r.network===dry2&&r.station===b.station)):[selectedStation()];
- const group=[...selectedRows,...refs];
- const lines=refs.map((ref,i)=>delta(selectedRows[pair?i:0],ref));
+ const plant=pair?1:comparePlant,network=plant===2?dry2:dry,plantName=plant===2?'核二廠':'核一廠';
+ const reference=['乾貯北站','乾貯南站'].map(station=>sourceData.find(r=>r.network===network&&r.station===station)||{network,station,value:null,time:'',quality:'missing'});
+ const selectedRows=pair?reference.map(b=>sourceData.find(r=>r.network===dry2&&r.station===b.station)||{network:dry2,station:b.station,value:null,time:'',quality:'missing'}):[selectedStation()];
+ const group=[...selectedRows,...reference];
+ const lines=reference.map((ref,i)=>delta(selectedRows[pair?i:0],ref));
  const name=pair?'核二廠':pretty(selectedRows[0]);
- return {pair,group,lines,name,s:selectedRows[0]};
+ const captions=lines.map((d,i)=>(pair?'核二廠乾貯'+(i?'南站':'北站'):name)+(d.n?'比':'與')+readingLabel(reference[i]));
+ return {pair,group,lines,name,s:selectedRows[0],plant,plantName,network,captions};
 }
 function readingLabel(r){return (r.network===dry2?'核二廠':r.network===dry?'核一廠':'')+pretty(r)}
 function renderChart(){
- const {pair,group,lines,name,s}=chartData();
+ const {pair,group,lines,name,s,plant,plantName,captions}=chartData();
  const ri=indexFor(s);
  backdrop(pair?ROUTE.length+1:ri<0?active:ri);
- $('chartTitle').textContent=pair?'核二與核一乾貯站比較':'核一廠乾貯站比較';
+ $('chartTitle').textContent=pair?'核二與核一廠室外乾貯設施比較':plantName+'室外乾貯設施比較';
+ $('comparePlant').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!pair&&Number(b.dataset.plant)===plant)));
  $('compareTitle').textContent=(pair?'北站對北站，南站對南站':name+'　·　'+s.network)+(group.every(fresh)?'':'　·　最近讀值（資料待更新）');
  const high=Math.max(...sourceData.filter(t=>valid(t.value)).map(t=>t.value),.001);
  const step=Math.max(.005,Math.ceil(high*1000/4/5)*.005);
  const axis=step*4;
  $('bars').classList.toggle('two-plants',pair);
  $('bars').setAttribute('aria-label',group.map(r=>readingLabel(r)+' '+doseText(r.value)+'，官方時間 '+(r.time||'缺資料')).join('。'));
- $('bars').innerHTML=group.map(r=>'<div class="bar-row"><div class="bar-name"><strong>'+readingLabel(r)+'</strong><time>'+short(r.time)+'</time></div><div class="track"><span class="fill" style="width:'+(valid(r.value)?100*r.value/axis:0)+'%"></span></div><div class="bar-score">'+doseHTML(r.value)+'</div></div>').join('')+
+ $('bars').innerHTML=group.map(r=>'<div class="bar-row'+([dry,dry2].includes(r.network)?' dry-reading':'')+'"><div class="bar-name"><strong>'+readingLabel(r)+'</strong><time>'+short(r.time)+'</time></div><div class="track"><span class="fill" style="width:'+(valid(r.value)?100*r.value/axis:0)+'%"></span></div><div class="bar-score">'+doseHTML(r.value)+'</div></div>').join('')+
  '<div class="axis"><div>'+[0,1,2,3,4].map(i=>'<span style="left:'+25*i+'%">'+doseHTML(step*i)+'</span>').join('')+'</div></div>';
- $('interpret').innerHTML=lines.map((d,i)=>{
-  const ref=refs[i],side=i?'南站':'北站';
-  const label=pair?'核二廠乾貯'+side+(d.n?'比':'與')+'核一廠乾貯'+side:name+(d.n?'比':'與')+ref.station;
-  return '<div>'+label+'<strong>'+(d.n?d.word+' '+withUnit(d.n):d.word)+'</strong></div>';
- }).join('');
+ $('interpret').innerHTML=lines.map((d,i)=>'<div>'+captions[i]+'<strong>'+(d.n?d.word+' '+withUnit(d.n):d.word)+'</strong></div>').join('')+
+ '<a class="oil-threshold" href="'+OIL_URL+'" target="_blank" rel="noopener noreferrer" title="核安會疏散操作干預基準 OIL1：放射性物質外釋後，離地面一公尺的環境輻射劑量率；應變依主管機關指示。">'+OIL_LABEL+'：<strong>'+OIL_VALUE+'</strong></a>';
+
  $('quick').innerHTML=ROUTE.map((r,i)=>'<button data-idx="'+i+'" '+(key(routeStation(i))===selected?'aria-current="true"':'')+'>'+tw(r[0])+'</button>').join('')+
  '<button data-idx="'+ROUTE.length+'" '+(pair?'aria-current="true"':'')+'>核二乾貯站</button><button data-idx="'+(ROUTE.length+1)+'" '+(selected===national+'|萬里'?'aria-current="true"':'')+'>萬里</button>';
 }
@@ -274,7 +279,8 @@ function wire(){
  $('speed').onchange=resetTimer;
  $('prev').onclick=()=>advance(-1);
  $('next').onclick=()=>advance(1);
- $('miniCompare').onclick=()=>openMode('compare');
+ $('miniCompare').onclick=()=>{comparePlant=1;openMode('compare')};
+ $('comparePlant').onclick=e=>{const b=e.target.closest('[data-plant]');if(!b)return;comparePlant=Number(b.dataset.plant);if(selected===dry2)selected=key(routeStation(active));renderChart()};
  $('changeStation').onclick=()=>{openMode('list');$('search').focus()};
  $('quick').onclick=e=>{const b=e.target.closest('[data-idx]');if(b){const i=Number(b.dataset.idx);selected=i===ROUTE.length?dry2:i===ROUTE.length+1?national+'|萬里':key(routeStation(i));renderChart();$('quick').children[+b.dataset.idx].focus({preventScroll:true})}};
  $('rows').onclick=e=>{const b=e.target.closest('[data-row]');if(b){selected=key(stations[+b.dataset.row]);openMode('compare')}};
@@ -316,16 +322,22 @@ refresh();setInterval(refresh,60000);
 
 
 async function exportCard(){
- const {pair,group:rows,lines,name:title,s}=chartData(),i=pair?ROUTE.length+1:indexFor(s);
+ const {pair,group:rows,lines,name:title,s,plantName,captions}=chartData(),i=pair?ROUTE.length+1:indexFor(s);
  if(rows.some(r=>!valid(r.value))){toast('這一批缺少比較所需的有效讀值。');return}
  $('download').disabled=true;
  try{
    await document.fonts.ready;
    const cv=document.createElement('canvas');cv.width=1080;cv.height=1080;
    const ctx=cv.getContext('2d'),gold='#ffdb8c',ice='#9de3dc',cream='#fffbf2',sub='#cddfe4',ink='#081c28';
+   const red='#ff6b6b';
    const font='"DM","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif';
    function write(content,x,y,sz,col,style=700,end=false){
     ctx.textAlign=end?'right':'left';ctx.fillStyle=col;ctx.font=style+' '+sz+'px '+font;ctx.fillText(content,x,y);
+   }
+   function fit(content,x,y,maxWidth,preferred,col,weight=700,end=false){
+    let sz=preferred;ctx.font=weight+' '+sz+'px '+font;
+    while(ctx.measureText(content).width>maxWidth&&sz>12){sz--;ctx.font=weight+' '+sz+'px '+font}
+    write(content,x,y,sz,col,weight,end);
    }
    ctx.fillStyle=ink;ctx.fillRect(0,0,1080,1080);
    if(i>=0){
@@ -345,35 +357,36 @@ async function exportCard(){
    }
    write('RADWATCH   /   TAIWAN',60,73,30,gold);
    write((rows.every(fresh)?'實測快照':'最近實測快照')+'   '+dateMark.replaceAll('-','/'),1020,73,29,cream,700,true);
-   write(pair?'核二與核一乾貯站比較':title+' 和核一廠乾貯站',58,198,title.length>4?64:76,cream);
+   fit(pair?'核二與核一廠室外乾貯設施比較':title+'與'+plantName+'室外乾貯設施比較',58,198,964,76,cream);
    write('環境輻射劑量率',62,268,36,gold);
    const max=Math.max(...sourceData.filter(t=>valid(t.value)).map(t=>t.value),.001);
    const ceiling=Math.max(.02,Math.ceil(max/.02)*.02);
    rows.forEach((r,j)=>{
-    const y=pair?367+j*116:390+j*159,shade=r.network===dry?ice:gold;
+    const y=pair?367+j*116:390+j*159,isDry=[dry,dry2].includes(r.network),shade=isDry?ice:gold,numberColor=isDry?red:gold;
     const label=readingLabel(r);
     write(label,60,y,Math.min(42,Math.floor(334/label.length)),cream);
     write(short(r.time),408,y-3,27,sub,400);
-    write(fixed(r.value),892,y+6,62,shade,700,true);
-    write(RATE_UNIT,1020,y+3,33,shade,700,true);
+    write(fixed(r.value),892,y+6,62,numberColor,700,true);
+    write(RATE_UNIT,1020,y+3,33,numberColor,700,true);
     ctx.fillStyle='#203b47';ctx.fillRect(60,y+31,960,26);
     ctx.fillStyle=shade;ctx.fillRect(60,y+31,valid(r.value)?960*r.value/ceiling:0,26);
    });
    write(doseText(0),60,813,25,sub,400);write(doseText(ceiling),1020,813,25,sub,400,true);
    ctx.fillStyle='#16303f';ctx.fillRect(60,847,960,2);
    lines.forEach((d,j)=>{
-     const side=j?'南站':'北站';
-     const caption=pair?'核二廠乾貯'+side+(d.n?'比':'與')+'核一廠乾貯'+side:title+(d.n?'比':'與')+'乾貯'+side;
      const desc=d.text+(d.n?' '+RATE_UNIT:'');
-     const x=j?565:60;
-     write(caption,x,898,Math.min(31,Math.floor(426/caption.length)),sub,500);
-     write(desc,x,956,44,gold);
+     const x=j?390:60;
+     fit(captions[j],x,895,310,26,sub,500);
+     fit(desc,x,947,310,38,gold);
    });
-   write(pair?'資料來源：台電核二廠與核一廠乾貯監測':'資料來源：'+s.network+'、台電核一廠乾貯監測',60,1010,23,cream);
-   write('核能棒全台監測輻射網自動生成',1020,1044,24,cream,700,true);
+   fit(OIL_LABEL,720,895,300,27,red);
+   fit(OIL_VALUE,720,947,300,38,red);
+   const source=pair?'資料來源：台電核二廠與核一廠乾貯監測':'資料來源：'+s.network+'、台電'+plantName+'乾貯監測';
+   fit(source+'、核安會 OIL1（外釋後疏散參考）',60,1010,960,23,cream);
+   fit('核能棒全台監測輻射網自動生成',1020,1044,960,24,cream,700,true);
    const png=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));
    if(!png)throw Error('export');
-   const a=document.createElement('a');a.href=URL.createObjectURL(png);a.download='RADWATCH-'+title+'-核一乾貯-'+dateMark+'.png';
+   const a=document.createElement('a');a.href=URL.createObjectURL(png);a.download='RADWATCH-'+title+'-'+(pair?'核二對核一':plantName)+'乾貯-'+dateMark+'.png';
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
    toast('已產生 1080 × 1080 比較圖卡');
  }catch(e){toast('瀏覽器未能產生圖卡，請稍後重試。')}
