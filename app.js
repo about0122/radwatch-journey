@@ -38,7 +38,10 @@ const RATE_UNIT='μSv/h';
 const doseText=v=>valid(v)?fixed(v)+' '+RATE_UNIT:'—';
 const withUnit=n=>n?n+' <em class="u">'+RATE_UNIT+'</em>':'';
 const doseHTML=v=>valid(v)?withUnit(fixed(v)):'—';
-const clock=r=>r.time?r.time.slice(11):'缺資料';
+// Only these four stations use the HA fetch clock. Keep Taipower's raw time separately.
+const isDryStation=r=>(r.network===dry||r.network===dry2)&&['乾貯北站','乾貯南站'].includes(r.station);
+const readingTime=r=>isDryStation(r)?r.retrieved:r.time;
+const clockLabel=r=>isDryStation(r)?'擷取時間':'官方時間';
 const short=t=>t?t.slice(5).replace('-','/'):'—';
 const difference=(r,b)=>valid(r.value)&&valid(b.value)?Math.round(1000*r.value)-Math.round(1000*b.value):null;
 function delta(r,b){
@@ -57,7 +60,15 @@ const countyStationGroups={
 'kinmen':'金門氣象站 榮湖淨水廠','matsu':'馬祖 東引','penghu':'澎湖 七美','keelung':'基隆 彭佳嶼'};
 const indexFor=r=>{if(!r)return -1;const exact=ROUTE.findIndex(t=>t[0]===r.station);if(exact!==-1)return exact;const asset=Object.keys(countyStationGroups).find(k=>countyStationGroups[k].split(' ').includes(r.station));return ROUTE.findIndex(t=>t[3]===asset)};
 const timeMs=t=>Date.parse(String(t||'').replace(' ','T')+'+08:00');
-const fresh=r=>!!r&&valid(r.value)&&!fetchFailed&&Number.isFinite(timeMs(r.retrieved))&&Date.now()-timeMs(r.retrieved)<=Math.max(300,r.maxAge||900)*1000&&Date.now()-timeMs(r.time)<=Math.max(300,r.maxAge||900)*1000&&Date.now()-timeMs(r.time)>=-180000&&['fresh','clock_skew'].includes(r.quality);
+function fresh(r){
+ if(!r||!valid(r.value)||fetchFailed)return false;
+ const now=Date.now(),limit=Math.max(300,r.maxAge||900)*1000;
+ const inWindow=t=>{const age=now-timeMs(t);return age>=-180000&&age<=limit};
+ if(!inWindow(r.retrieved))return false;
+ // HA may flag clock_error only because the instrument clock leads the crawler.
+ if(isDryStation(r))return true;
+ return inWindow(r.time)&&['fresh','clock_skew'].includes(r.quality);
+}
 function readingStatus(r){if(!valid(r.value))return ['未取得監測資料','warn'];if(!fresh(r))return [r.value<=.2?'最近背景輻射值正常 · 資料待更新':'最近讀值需留意 · 資料待更新','warn'];return r.value<=.2?['背景輻射值正常','good']:['背景輻射值需留意','warn']}
 
 const ordered=(n)=>String(n).padStart(2,'0');
@@ -74,15 +85,26 @@ function setData(list,published){
  $('restore').hidden=true;
  $('sources').innerHTML=[...new Set(list.map(r=>r.network))].map(n=>'<a href="'+list.find(r=>r.network===n).source+'" target="_blank" rel="noopener noreferrer">'+([dry,dry2].includes(n)?'台電'+n.slice(0,3)+'乾式貯存監測':n)+'</a>').join('');
 }
-function displayTime(r){return r.time&&r.time.slice(0,10)!==dateMark?short(r.time):clock(r)}
+function displayTime(r){
+ const t=readingTime(r);
+ if(isDryStation(r)&&valid(r.value)&&!fresh(r))return '待更新';
+ if(!t)return '缺資料';
+ return t.slice(0,10)!==dateMark?short(t):t.slice(11);
+}
+function shortReadingTime(r){return short(readingTime(r))}
+function taggedTime(r){
+ if(!isDryStation(r))return shortReadingTime(r);
+ return readingTime(r)?'擷取 '+shortReadingTime(r):valid(r.value)?'時間未提供':'—';
+}
 function toast(t){clearTimeout(tipTimer);$('toast').textContent=t;$('toast').classList.add('show');tipTimer=setTimeout(()=>$('toast').classList.remove('show'),3200)}
 function initArt(){
  ROUTE.forEach((t,i)=>{
    const img=i?new Image():$('firstScene');
+   const src='art/'+t[3]+'.webp'+(i?'?v=11':'');
    img.style.setProperty('--x',t[4]+'%');
-   if(i){img.className='photo';img.alt='';img.src='art/'+t[3]+'.webp';$('backdrops').appendChild(img)}
+   if(i){img.className='photo';img.alt='';img.decoding='async';img.fetchPriority=i===active?'high':'low';img.src=src;$('backdrops').appendChild(img)}
    const b=document.createElement('button');
-   b.className='stop';b.type='button';b.innerHTML='<img alt="" src="art/'+t[3]+'.webp"><span>'+tw(t[0])+'</span><span class="eq" aria-hidden="true"><em></em><em></em><em></em></span>';
+   b.className='stop';b.type='button';b.innerHTML='<img alt="" src="'+src+'"><span>'+tw(t[0])+'</span><span class="eq" aria-hidden="true"><em></em><em></em><em></em></span>';
    b.onclick=()=>jump(i);
    $('reel').appendChild(b);
  });
@@ -118,7 +140,7 @@ function renderTour(animate=true){
  $('stationMeta').innerHTML=icon('clock')+'<time>'+displayTime(station)+'</time><span class="divider"></span>'+station.network;
  $('miniRows').innerHTML=refs.map(b=>{
    const {word,n}=delta(b,station);
-   return '<span class="mini-row"><span>'+b.station+'</span><time>'+displayTime(b)+'</time><b>'+doseHTML(b.value)+'</b><span class="diff">'+(n?'比'+label:'')+word+'<b>'+withUnit(n)+'</b></span></span>'
+   return '<span class="mini-row"><span>'+b.station+'</span><time title="擷取時間">'+displayTime(b)+'</time><b>'+doseHTML(b.value)+'</b><span class="diff">'+(n?'比'+label:'')+word+'<b>'+withUnit(n)+'</b></span></span>'
  }).join('');
  $('position').textContent=ordered(active+1);
  [...$('reel').children].forEach((t,i)=>{
@@ -196,8 +218,8 @@ function renderChart(){
  const step=Math.max(.005,Math.ceil(high*1000/4/5)*.005);
  const axis=step*4;
  $('bars').classList.toggle('two-plants',pair);
- $('bars').setAttribute('aria-label',group.map(r=>readingLabel(r)+' '+doseText(r.value)+'，官方時間 '+(r.time||'缺資料')).join('。'));
- $('bars').innerHTML=group.map(r=>'<div class="bar-row'+([dry,dry2].includes(r.network)?' dry-reading':'')+'"><div class="bar-name"><strong>'+readingLabel(r)+'</strong><time>'+short(r.time)+'</time></div><div class="track"><span class="fill" style="width:'+(valid(r.value)?100*r.value/axis:0)+'%"></span></div><div class="bar-score">'+doseHTML(r.value)+'</div></div>').join('');
+ $('bars').setAttribute('aria-label',group.map(r=>readingLabel(r)+' '+doseText(r.value)+'，'+clockLabel(r)+' '+(readingTime(r)||'時間未提供')).join('。'));
+ $('bars').innerHTML=group.map(r=>'<div class="bar-row'+([dry,dry2].includes(r.network)?' dry-reading':'')+'"><div class="bar-name"><strong>'+readingLabel(r)+'</strong><time>'+taggedTime(r)+'</time></div><div class="track"><span class="fill" style="width:'+(valid(r.value)?100*r.value/axis:0)+'%"></span></div><div class="bar-score">'+doseHTML(r.value)+'</div></div>').join('');
  $('interpret').innerHTML=lines.map((d,i)=>'<div>'+captions[i]+'<strong>'+(d.n?d.word+' '+withUnit(d.n):d.word)+'</strong></div>').join('')+
  '<a class="oil-threshold" href="'+OIL_URL+'" target="_blank" rel="noopener noreferrer" title="核安會疏散操作干預基準 OIL1：放射性物質外釋後，離地面一公尺的環境輻射劑量率；應變依主管機關指示。">'+OIL_LABEL+'：<strong>'+OIL_VALUE+'</strong></a>';
 
@@ -205,14 +227,14 @@ function renderChart(){
  '<button data-idx="'+ROUTE.length+'" '+(pair?'aria-current="true"':'')+'>核二乾貯站</button><button data-idx="'+(ROUTE.length+1)+'" '+(selected===national+'|萬里'?'aria-current="true"':'')+'>萬里</button>';
 }
 function renderList(){
- $('refPair').innerHTML=refs.map(b=>'<div>核一'+b.station+'<strong>'+doseHTML(b.value)+'</strong><time>'+short(b.time)+'</time></div>').join('');
+ $('refPair').innerHTML=refs.map(b=>'<div>核一'+b.station+'<strong>'+doseHTML(b.value)+'</strong><time>'+(valid(b.value)&&!fresh(b)?'待更新':taggedTime(b))+'</time></div>').join('');
  const q=tw($('search').value.trim()).toLowerCase();
  const list=stations.filter(r=>(area==='全部'||r.area===area)&&tw(r.station+r.network).toLowerCase().includes(q));
  const sort=$('sort').value;
  if(sort==='default')list.sort((a,b)=>regions.indexOf(a.area)-regions.indexOf(b.area));
  else list.sort((a,b)=>valid(a.value)&&valid(b.value)?(a.value-b.value)*(sort==='asc'?1:-1):Number(valid(b.value))-Number(valid(a.value)));
  $('match').textContent=list.length+' / '+stations.length+' 筆';
- $('rows').innerHTML=list.map(r=>'<button class="tr" data-row="'+stations.indexOf(r)+'"><span><strong>'+pretty(r)+'</strong><small>'+r.network+'</small></span><span>'+short(r.time)+(fresh(r)?'':'<small>待更新</small>')+'</span><span class="num">'+doseHTML(r.value)+'<time>'+short(r.time)+'</time></span>'+refs.map((b,i)=>{
+ $('rows').innerHTML=list.map(r=>'<button class="tr" data-row="'+stations.indexOf(r)+'"><span><strong>'+pretty(r)+'</strong><small>'+r.network+'</small></span><span>'+shortReadingTime(r)+(fresh(r)?'':'<small>待更新</small>')+'</span><span class="num">'+doseHTML(r.value)+'<time>'+shortReadingTime(r)+'</time></span>'+refs.map((b,i)=>{
     const d=delta(r,b);
     return '<span class="list-diff"><i>'+(i?'比南站':'比北站')+'</i>'+d.word+(d.n?'<b>'+withUnit(d.n)+'</b>':'')+'</span>'}).join('')+'</button>').join('')||'<p class="empty">找不到符合的測站，請改用其他站名或地區。</p>';
 }
@@ -229,9 +251,12 @@ function parseFeed(raw){
  const qs=new Map((raw.monitoringQuality||[]).map(r=>[tw(r.network)+'|'+tw(r.station),r.quality||{}]));
  for(const r of raw.supplementaryLatest||[]){const k=tw(r.network)+'|'+tw(r.station);index.set(k,[r.network,r.station,r.value,r.unit,r.official_time,r.fetched_at,r.source_url,'成功']);if(r.quality)qs.set(k,r.quality)}
  const list=INITIAL.map(meta=>{
-   const k=key(meta),r=index.get(k),time=formatTime(r?.[4]),v=Number(r?.[2]),q=qs.get(k)||{};
-   const ok=r&&r[3]==='μSv/h'&&r[7]==='成功'&&r[2]!==null&&String(r[2]).trim()!==''&&valid(v)&&time;
-   return {...meta,value:ok?v:null,time, retrieved:formatTime(r?.[5]),quality:q.status||'missing',maxAge:q.max_age_seconds||900};
+   const k=key(meta),r=index.get(k),q=qs.get(k)||{},isDry=isDryStation(meta);
+   const time=formatTime(r?.[4]),retrieved=formatTime(r?.[5]),rawValue=r?.[2];
+   const v=typeof rawValue==='number'||(typeof rawValue==='string'&&/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(rawValue.trim()))?Number(rawValue):NaN;
+   const accepted=r?.[7]==='成功'||(isDry&&r?.[7]==='時間異常');
+   const ok=accepted&&r[3]===RATE_UNIT&&valid(v)&&(isDry||!!time);
+   return {...meta,value:ok?v:null,time,retrieved,quality:q.status||'missing',maxAge:q.max_age_seconds||(isDry?300:900)};
  });
  return {list,publish,casks:raw.casks,caskMonitoring:raw.caskMonitoring};
 }
@@ -255,14 +280,14 @@ async function refresh(){
   }
   const {list,publish,casks,caskMonitoring}=feed;
   fetchFailed=false;refreshCasks(casks,publish);refreshMonitoring(caskMonitoring,publish);
-  setData(list,publish);renderActive();$('loadMessage').textContent='已檢查公開快照；監測資料以官方時間為準。';
+  setData(list,publish);renderActive();$('loadMessage').textContent='已檢查公開快照。乾貯站以擷取時間為準。';
  }catch(e){fetchFailed=true;$('about').querySelector('span').textContent='最近快照';renderActive();$('loadMessage').textContent='目前無法取得更新資料，已保留最近實測快照。'}
  finally{clearTimeout(stop);$('refresh').disabled=false;fetchBusy=false}
 }
 function renderKnowledge(){if(!$('knowledgeBody').children.length){$('knowledgeBody').innerHTML=KNOWLEDGE_HTML;const wp=$('wastePlay');if(wp)wp.onclick=()=>{const v=$('wasteVideo');if(v){v.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/jBp1FNceTTA" title="乾貯護箱撞擊試驗" loading="lazy" allowfullscreen></iframe>';wp.hidden=true}}}renderKnowledgeData()}
 function renderKnowledgeData(){
  const c=$('wasteCasks');if(c)c.innerHTML=PLANTS.slice(0,2).map(p=>{const i=monitoredInventory(p);return '<p><strong>'+p.title+'：'+(i.monitor?i.count+' / '+i.monitor.total+' 箱（共 '+num(i.count*p.perCask)+' 束）':'台電監測資料待更新')+'</strong>'+(i.monitor?'<br>'+monitoringLine(i)+' · 每箱 '+p.perCask+' 束換算':'')+'</p>'}).join('');
- const b=$('wasteCompare');if(b){const all=sourceData.filter(r=>[dry,dry2].includes(r.network)&&refs.some(x=>x.station===r.station));b.innerHTML=all.map(r=>'<p>'+readingLabel(r)+'　<strong>'+doseText(r.value)+'</strong>　'+short(r.time)+(fresh(r)?'':'（待更新）')+'</p>').join('')+'<p>台北市測站</p>'+stations.filter(r=>r.network==='台北市監測網').map(r=>'<p>'+r.station+'　<strong>'+doseText(r.value)+'</strong>　'+short(r.time)+(fresh(r)?'':'（待更新）')+'</p>').join('')}
+ const b=$('wasteCompare');if(b){const all=sourceData.filter(r=>[dry,dry2].includes(r.network)&&refs.some(x=>x.station===r.station));b.innerHTML=all.map(r=>'<p>'+readingLabel(r)+'　<strong>'+doseText(r.value)+'</strong>　'+taggedTime(r)+(fresh(r)?'':'（待更新）')+'</p>').join('')+'<p>台北市測站</p>'+stations.filter(r=>r.network==='台北市監測網').map(r=>'<p>'+r.station+'　<strong>'+doseText(r.value)+'</strong>　'+shortReadingTime(r)+(fresh(r)?'':'（待更新）')+'</p>').join('')}
 }
 function syncLabels(){
  const small=matchMedia('(max-width:419px)').matches;
@@ -364,7 +389,7 @@ async function exportCard(){
     const y=pair?367+j*116:390+j*159,isDry=[dry,dry2].includes(r.network),shade=isDry?ice:gold,numberColor=isDry?red:gold;
     const label=readingLabel(r);
     write(label,60,y,Math.min(42,Math.floor(334/label.length)),cream);
-    write(short(r.time),408,y-3,27,sub,400);
+    fit(taggedTime(r),408,y-3,288,27,sub,400);
     write(fixed(r.value),892,y+6,62,numberColor,700,true);
     write(RATE_UNIT,1020,y+3,33,numberColor,700,true);
     ctx.fillStyle='#203b47';ctx.fillRect(60,y+31,960,26);

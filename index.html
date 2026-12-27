@@ -9,16 +9,16 @@
 <link rel="icon" type="image/jpeg" href="channel-icon.jpg">
 <link rel="preload" as="image" href="art/alishan.webp">
 <link rel="preload" as="image" href="art/cask.webp">
-<link rel="preload" as="font" type="font/woff" crossorigin href="place.woff">
+<link rel="preload" as="font" type="font/woff" crossorigin href="place.woff?v=11">
 <link rel="preload" as="font" type="font/woff" crossorigin href="700Bold.woff">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=11">
 <script defer src="readings.js"></script>
 <script defer src="knowledge.js"></script>
 <link rel="stylesheet" href="plants.css?v=9">
 <link rel="stylesheet" href="rates.css?v=10">
 <script defer src="plants.js?v=9"></script>
 <script defer src="location.js"></script>
-<script defer src="app.js?v=10"></script>
+<script defer src="app.js?v=11"></script>
 </head>
 <body data-view="tour">
 <div class="scenery" aria-hidden="true">
@@ -147,9 +147,9 @@
  <div class="modalTop"><h2 id="infoTitle">資料與時間</h2><button id="close" aria-label="關閉" class="circle"><i data-icon="close"></i></button></div>
  <div class="stamp" id="stamp"></div>
  <p>本頁自動讀取 RADWATCH 公開監測快照，每 60 秒重新檢查。首次開啟時可授權瀏覽器取得位置，優先巡航所在縣市；未授權或境外以台北開始。位置僅在瀏覽器判斷，不上傳。縣市界線沿用 RADWATCH 3D 的 twgeojson 公開圖資。連線失敗或資料逾時時會標示最近讀值。電廠與風景為情境插畫，站點位置及貯存設施排列皆為示意。</p>
- <p>數值單位為每小時微西弗（μSv/h）。巡航畫面的比較以乾貯站讀值相對於選定測站顯示；下載圖卡則以選定測站相對於乾貯站顯示。兩廠對照時，以核二廠的北站、南站分別減去核一廠的北站、南站。各站官方更新時間不同，差值只表示讀值高低。</p>
+ <p>數值單位為每小時微西弗（μSv/h）。巡航畫面的比較以乾貯站讀值相對於選定測站顯示；下載圖卡則以選定測站相對於乾貯站顯示。兩廠對照時，以核二廠的北站、南站分別減去核一廠的北站、南站。各站更新時間不同，差值只表示讀值高低。</p>
  <div id="sources"></div>
- <p class="fine">輻射讀值取自 RADWATCH TAIWAN。各站官方時間可能與擷取時間有落差。核電廠的護箱數另依官方統計日期顯示。更新快照時，如有較新的官方護箱紀錄，會同步更新。</p>
+ <p class="fine">輻射讀值取自 RADWATCH TAIWAN。核一、核二廠乾貯南北站顯示 HA 爬蟲的擷取時間，並以此判斷資料是否過期。其他測站顯示官方測量時間。核電廠的護箱數另依官方統計日期顯示。更新快照時，如有較新的官方護箱紀錄，會同步更新。</p>
  <div class="refreshBox">
   <button id="refresh" class="btn gold"><i data-icon="refresh"></i>讀取最新快照</button>
   <button id="restore" class="btn" hidden></button>
