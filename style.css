@@ -272,7 +272,10 @@ dialog p{line-height:1.75;margin:12px 0}
  .tour-main{align-items:stretch;padding:22px 0 20px}
  #tour{padding-bottom:max(16px,env(safe-area-inset-bottom))}
  .focus{width:100%;flex:1;min-height:407px}
- #miniCompare{margin-top:auto;max-width:440px;width:100%;padding:15px 18px;background:linear-gradient(110deg,#0c2531e8,#102531c7)}
+ .focus .eyebrow{margin-bottom:6px}
+ #stationTitle{margin-top:auto}
+ #stationTitle,.focus .meter,.focus .scenic-caption{text-shadow:0 1px 4px #00131cce,0 3px 20px #00131c88}
+ #miniCompare{margin-top:clamp(10px,1.8svh,16px);max-width:440px;width:100%;padding:15px 18px;background:linear-gradient(110deg,#0c2531e8,#102531c7)}
  .mini-heading{font-size:16px;padding-bottom:10px}
  .mini-rows{gap:10px;padding-top:10px}
  .mini-row{font-size:15px;gap:7px}
@@ -466,5 +469,5 @@ dialog p{line-height:1.75;margin:12px 0}
  #backdrops .photo:nth-child(4){object-position:79% 50%}
  #backdrops .photo:nth-child(5){object-position:85% 50%}
  #backdrops .photo:nth-child(6){object-position:65% 50%}
- #backdrops .photo:nth-child(7){object-position:71% 50%}
+ #backdrops .photo:nth-child(7){object-position:54% 50%}
 }

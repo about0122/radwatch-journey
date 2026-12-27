@@ -100,7 +100,8 @@ function toast(t){clearTimeout(tipTimer);$('toast').textContent=t;$('toast').cla
 function initArt(){
  ROUTE.forEach((t,i)=>{
    const img=i?new Image():$('firstScene');
-   const src='art/'+t[3]+'.webp'+(i?'?v=11':'');
+   const artVersion=['kenting','hualien'].includes(t[3])?12:11;
+   const src='art/'+t[3]+'.webp'+(i?'?v='+artVersion:'');
    img.style.setProperty('--x',t[4]+'%');
    if(i){img.className='photo';img.alt='';img.decoding='async';img.fetchPriority=i===active?'high':'low';img.src=src;$('backdrops').appendChild(img)}
    const b=document.createElement('button');
