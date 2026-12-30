@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071922">
-<meta name="description" content="走訪台灣22縣市與合歡山，沿途看各地的環境輻射劑量率，與核一廠乾貯北站、南站逐一對照，走訪核一、核二及核三廠，查看用過核燃料貯存數量。">
+<meta name="description" content="巡航台灣 22 縣市的 71 個測站，欣賞各地景點，查看環境輻射劑量率，與核一、核二廠室外乾貯站比較。">
 <title>RADWATCH TAIWAN｜輻射環島巡航</title>
 <link rel="icon" type="image/jpeg" href="channel-icon.jpg">
-<link rel="preload" as="image" href="art/alishan.webp">
+<link rel="preload" as="image" href="art/city-taipei.webp">
 <link rel="preload" as="image" href="art/cask.webp">
 <link rel="preload" as="font" type="font/woff" crossorigin href="place.woff?v=11">
 <link rel="preload" as="font" type="font/woff" crossorigin href="700Bold.woff">
-<link rel="stylesheet" href="style.css?v=12">
-<script defer src="readings.js"></script>
+<link rel="stylesheet" href="style.css?v=13">
+<script defer src="readings.js?v=13"></script>
 <script defer src="knowledge.js"></script>
 <link rel="stylesheet" href="plants.css?v=9">
 <link rel="stylesheet" href="rates.css?v=10">
-<script defer src="plants.js?v=9"></script>
+<script defer src="plants.js?v=13"></script>
 <script defer src="location.js"></script>
-<script defer src="app.js?v=12"></script>
+<script defer src="journey.js?v=13"></script>
+<script defer src="app.js?v=13"></script>
 </head>
 <body data-view="tour">
 <div class="scenery" aria-hidden="true">
- <div id="backdrops"><img id="firstScene" alt="" class="photo visible" src="art/alishan.webp" fetchpriority="high"></div>
+ <div id="backdrops"></div>
  <div class="shade"></div>
 </div>
 <header>
- <button type="button" id="home" class="brand" aria-label="RADWATCH TAIWAN 回到阿里山">
+ <button type="button" id="home" class="brand" aria-label="RADWATCH TAIWAN 回到台北站">
    <img alt="核能棒頻道" src="channel-icon.jpg"><span>RADWATCH<small>TAIWAN</small></span>
  </button>
  <nav aria-label="瀏覽模式">
@@ -58,7 +59,7 @@
     </button>
    </article>
    <div class="locator">
-    <svg id="routeMap" viewBox="0 0 235 258" role="group" aria-label="全台各縣市代表測站概略位置"></svg>
+    <svg id="routeMap" viewBox="0 0 235 258" role="group" aria-label="巡航測站概略位置"></svg>
    </div>
   </div>
   <section id="tourDeck" class="deck" aria-label="巡航路線">
@@ -68,7 +69,7 @@
       <option value="6">每站 6 秒</option><option value="12" selected>每站 12 秒</option><option value="20">每站 20 秒</option><option value="30">每站 30 秒</option>
     </select><i data-icon="down"></i></label>
     <div class="rail"><div id="progress"></div></div>
-    <div class="counter"><b id="position">01</b><span>/</span><span id="reelLength">23</span></div>
+    <button class="counter" id="chooseStop" type="button" aria-label="選擇巡航測站" title="搜尋測站或景點"><b id="position">01</b><span>/</span><span id="reelLength">71</span><i data-icon="down"></i></button>
     <button class="circle" id="prev" aria-label="上一站" title="上一站"><i data-icon="prev"></i></button>
     <button class="circle" id="next" aria-label="下一站" title="下一站"><i data-icon="next"></i></button>
    </div>
@@ -124,7 +125,7 @@
     <div class="pair" id="refPair"></div>
    </div>
    <div class="filters">
-    <label class="search"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" placeholder="搜尋測站或監測網" aria-label="搜尋測站或監測網"></label>
+    <label class="search"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" placeholder="搜尋測站、縣市、景點或監測網" aria-label="搜尋測站、縣市、景點或監測網"></label>
     <div class="areas" id="areas"></div>
     <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="排序方式"><option value="desc">數值由高到低</option><option value="asc">數值由低到高</option><option value="default">依地區排序</option></select><i data-icon="down"></i></label>
    </div>
@@ -132,7 +133,7 @@
     <div class="tr columns"><span>測站／監測網</span><span>官方時間</span><span>讀值</span><span>與北站相比</span><span>與南站相比</span></div>
     <div id="rows"></div>
    </div>
-   <p class="notes">點選任一測站可查看三站比較圖。同名測站依監測網分列，時間採台灣時間。</p>
+   <p class="notes">點選圖片前往該站巡航，點選讀值查看比較圖。同名測站依監測網分列，時間採台灣時間。</p>
  </section>
 </main>
 <dialog id="storageDetail" aria-labelledby="detailTitle">
@@ -146,7 +147,7 @@
 <dialog id="info" aria-labelledby="infoTitle">
  <div class="modalTop"><h2 id="infoTitle">資料與時間</h2><button id="close" aria-label="關閉" class="circle"><i data-icon="close"></i></button></div>
  <div class="stamp" id="stamp"></div>
- <p>本頁自動讀取 RADWATCH 公開監測快照，每 60 秒重新檢查。首次開啟時可授權瀏覽器取得位置，優先巡航所在縣市；未授權或境外以台北開始。位置僅在瀏覽器判斷，不上傳。縣市界線沿用 RADWATCH 3D 的 twgeojson 公開圖資。連線失敗或資料逾時時會標示最近讀值。電廠與風景為情境插畫，站點位置及貯存設施排列皆為示意。</p>
+ <p>環島巡航涵蓋 71 個不同站名。台北、陽明山預設採核安會讀值，也可從全台測站選擇台北市監測網。景圖是各地代表景點，測站以名稱及監測網識別。<br>本頁自動讀取 RADWATCH 公開監測快照，每 60 秒重新檢查。首次開啟時可授權瀏覽器取得位置，優先巡航所在縣市；未授權或境外以台北開始。位置僅在瀏覽器判斷，不上傳。縣市界線沿用 RADWATCH 3D 的 twgeojson 公開圖資。連線失敗或資料逾時時會標示最近讀值。電廠與風景為情境插畫，站點位置及貯存設施排列皆為示意。</p>
  <p>數值單位為每小時微西弗（μSv/h）。巡航畫面的比較以乾貯站讀值相對於選定測站顯示；下載圖卡則以選定測站相對於乾貯站顯示。兩廠對照時，以核二廠的北站、南站分別減去核一廠的北站、南站。各站更新時間不同，差值只表示讀值高低。</p>
  <div id="sources"></div>
  <p class="fine">輻射讀值取自 RADWATCH TAIWAN。核一、核二廠乾貯南北站顯示 HA 爬蟲的擷取時間，並以此判斷資料是否過期。其他測站顯示官方測量時間。核電廠的護箱數另依官方統計日期顯示。更新快照時，如有較新的官方護箱紀錄，會同步更新。</p>

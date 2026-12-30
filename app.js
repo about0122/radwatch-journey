@@ -26,7 +26,7 @@ const icons={
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg>';
 const icon=k=>'<i data-icon="'+k+'">'+svg(k)+'</i>';
 document.querySelectorAll('[data-icon]').forEach(e=>e.innerHTML=svg(e.dataset.icon));
-const ROUTE=[["阿里山", "嘉義縣", "ALISHAN", "alishan", 59, "阿里山"], ["嘉義", "嘉義市", "CHIAYI", "chiayi", 65, "嘉義"], ["台南", "台南市", "TAINAN", "city-tainan", 66, "赤崁樓"], ["高雄", "高雄市", "KAOHSIUNG", "city-kaohsiung", 65, "高雄港"], ["墾丁", "屏東縣", "KENTING", "kenting", 70, "墾丁"], ["台東", "台東縣", "TAITUNG", "taitung", 66, "池上伯朗大道"], ["花蓮", "花蓮縣", "HUALIEN", "hualien", 72, "花蓮"], ["宜蘭", "宜蘭縣", "YILAN", "yilan", 66, "龜山島"], ["基隆", "基隆市", "KEELUNG", "keelung", 66, "基隆港"], ["雙溪", "新北市", "NEW TAIPEI", "city-newtaipei", 66, "九份山城"], ["台北", "台北市", "TAIPEI", "city-taipei", 65, "台北101"], ["龍潭", "桃園市", "TAOYUAN", "city-taoyuan", 66, "桃園國際機場"], ["竹北", "新竹縣", "HSINCHU COUNTY", "hsinchu-county", 66, "北埔老街"], ["新竹", "新竹市", "HSINCHU", "hsinchu", 66, "東門城"], ["苗栗", "苗栗縣", "MIAOLI", "miaoli", 66, "龍騰斷橋"], ["台中", "台中市", "TAICHUNG", "city-taichung", 66, "高美濕地"], ["彰化", "彰化縣", "CHANGHUA", "changhua", 66, "八卦山大佛"], ["南投", "南投縣", "NANTOU", "nantou", 66, "日月潭"], ["合歡山", "中部山區", "HEHUANSHAN", "hehuan", 62, "合歡山"], ["雲林", "雲林縣", "YUNLIN", "yunlin", 66, "北港朝天宮"], ["澎湖", "澎湖縣", "PENGHU", "penghu", 66, "七美雙心石滬"], ["金門氣象站", "金門縣", "KINMEN", "kinmen", 66, "閩南古厝與風獅爺"], ["馬祖", "連江縣", "MATSU", "matsu", 66, "芹壁聚落"]];
+
 const regions=['全部','北部','中部','南部','東部','離島'];
 const key=r=>r.network+'|'+r.station;
 const dry='核一廠乾貯',national='核安會全國監測網';
@@ -48,17 +48,27 @@ function delta(r,b){
  const d=difference(r,b);
  return d===null?{word:'缺資料',n:'',text:'缺資料'}:{word:d>0?'高':d<0?'低':'相同',n:d===0?'':fixed(Math.abs(d)/1000),text:d===0?'相同':(d>0?'高 ':'低 ')+fixed(Math.abs(d)/1000)};
 }
-let stations,refs,dateMark,active=ROUTE.findIndex(t=>t[1]==='台北市'),selected=national+'|台北',comparePlant=1,mode='tour',area='全部',playing=true,timer=null,tipTimer=null,batch=null,sourceData=INITIAL,fetchFailed=false,fetchBusy=false;
-const routeStation=i=>stations.find(r=>r.station===ROUTE[i][0]&&r.network===national);
-const selectedStation=()=>stations.find(r=>key(r)===selected)||routeStation(active);
-const countyStationGroups={
-'city-newtaipei':'石門 茂林 石崩山 三芝 金山 大鵬 野柳 磺潭 萬里 大坪 澳底 雙溪 貢寮 新店',
-'city-taipei':'中正 信義 中北 承德 內湖 木柵 南港 大直 陽明山 台北',
-'city-taoyuan':'龍潭 石門水庫','hsinchu':'新竹 清華大學','hsinchu-county':'竹北','miaoli':'苗栗 鯉魚潭水庫',
-'city-tainan':'台南 新營 南化水庫','city-kaohsiung':'高雄 林園','kenting':'墾丁 屏東市 龍泉 牡丹水庫 滿州 恆春 大光 後壁湖 小琉球',
-'yunlin':'雲林 麥寮','yilan':'宜蘭 頭城','hualien':'花蓮 玉里','taitung':'台東 大武 綠島 蘭嶼氣象站 貯存場大門口 椰油',
-'kinmen':'金門氣象站 榮湖淨水廠','matsu':'馬祖 東引','penghu':'澎湖 七美','keelung':'基隆 彭佳嶼'};
-const indexFor=r=>{if(!r)return -1;const exact=ROUTE.findIndex(t=>t[0]===r.station);if(exact!==-1)return exact;const asset=Object.keys(countyStationGroups).find(k=>countyStationGroups[k].split(' ').includes(r.station));return ROUTE.findIndex(t=>t[3]===asset)};
+let stations,refs,dateMark,active=ROUTE.findIndex(t=>t.station==='台北'),selected=national+'|台北',comparePlant=1,mode='tour',area='全部',playing=true,timer=null,tipTimer=null,batch=null,sourceData=INITIAL,fetchFailed=false,fetchBusy=false;
+const routeByName=new Map(ROUTE.map((stop,i)=>[stop.station,i]));
+const firstInCounty=new Map(ROUTE.flatMap((stop,i)=>stop.countyStart?[[stop.county,i]]:[]));
+let byKey;
+const routeStation=i=>byKey.get(ROUTE[i].network+'|'+ROUTE[i].station);
+const selectedStation=()=>byKey.get(selected)||routeStation(active);
+function indexFor(r){
+ const i=routeByName.get(r?.station),t=ROUTE[i];
+ return t&&(t.network===r.network||t.alternateNetwork===r.network)?i:-1;
+}
+const thumb=t=>'art/mini/'+t.art.split('/').pop()+'.webp';
+const scene=t=>'art/'+t.art+'.webp';
+const sceneAt=i=>$('backdrops').children[i];
+const sourceAt=i=>sceneAt(i).dataset.src;
+function openStationList(){
+ area='全部';
+ $('search').value='';
+ for(const b of $('areas').children)b.setAttribute('aria-pressed',String(b.dataset.id==='0'));
+ openMode('list');
+ $('search').focus({preventScroll:true});
+}
 const timeMs=t=>Date.parse(String(t||'').replace(' ','T')+'+08:00');
 function fresh(r){
  if(!r||!valid(r.value)||fetchFailed)return false;
@@ -74,6 +84,7 @@ function readingStatus(r){if(!valid(r.value))return ['未取得監測資料','wa
 const ordered=(n)=>String(n).padStart(2,'0');
 function setData(list,published){
  sourceData=list;
+ byKey=new Map(list.map(r=>[key(r),r]));
  stations=list.filter(r=>r.network!==dry && !(r.network===dry2&&['乾貯北站','乾貯南站'].includes(r.station)));
  refs=['乾貯北站','乾貯南站'].map(s=>list.find(r=>r.network===dry&&r.station===s));
  batch=published||INITIAL_BATCH;
@@ -98,43 +109,99 @@ function taggedTime(r){
 }
 function toast(t){clearTimeout(tipTimer);$('toast').textContent=t;$('toast').classList.add('show');tipTimer=setTimeout(()=>$('toast').classList.remove('show'),3200)}
 function initArt(){
+ $('reelLength').textContent=ordered(ROUTE.length);
  ROUTE.forEach((t,i)=>{
-   const img=i?new Image():$('firstScene');
-   const artVersion=['kenting','hualien'].includes(t[3])?12:11;
-   const src='art/'+t[3]+'.webp'+(i?'?v='+artVersion:'');
-   img.style.setProperty('--x',t[4]+'%');
-   if(i){img.className='photo';img.alt='';img.decoding='async';img.fetchPriority=i===active?'high':'low';img.src=src;$('backdrops').appendChild(img)}
+   const img=new Image();
+   img.style.setProperty('--x',t.focus+'%');
+   img.style.setProperty('--mobile',t.mobile+'%');
+   img.className='photo';img.alt='';img.decoding='async';img.dataset.src=scene(t);
+   $('backdrops').append(img);
    const b=document.createElement('button');
-   b.className='stop';b.type='button';b.innerHTML='<img alt="" src="'+src+'"><span>'+tw(t[0])+'</span><span class="eq" aria-hidden="true"><em></em><em></em><em></em></span>';
+   b.className='stop';b.type='button';
+   if(t.station.length>=5)b.classList.add('long-name');
+   b.title=t.county+' · '+t.landmark;
+   b.innerHTML='<img alt="" loading="lazy" decoding="async" width="416" height="234" src="'+thumb(t)+'"><span>'+t.station+'</span><span class="eq" aria-hidden="true"><em></em><em></em><em></em></span>';
    b.onclick=()=>jump(i);
    $('reel').appendChild(b);
  });
  $('areas').innerHTML=regions.map((a,i)=>'<button data-id="'+i+'" aria-pressed="'+(i===0)+'">'+a+'</button>').join('');
 }
+// Limit decoded full-size images on phones. A selected image always loads even on a metered connection.
+let shownScene=-1,trimTimer;
+function requestScene(i,priority){
+ const img=sceneAt(i);
+ img.fetchPriority=priority;
+ if(!img.hasAttribute('src')||img.complete&&!img.naturalWidth)img.src=img.dataset.src;
+ return img;
+}
+function trimScenes(){
+ const next=(active+1)%ROUTE.length;
+ const prime=mode==='tour'&&playing&&!document.hidden&&!navigator.connection?.saveData&&shownScene===active;
+ if(prime)requestScene(next,'low');
+ Array.from($('backdrops').children).forEach((img,i)=>{
+   if(i!==shownScene&&(!prime||i!==next)&&img.hasAttribute('src'))img.removeAttribute('src');
+ });
+}
 function backdrop(i){
- document.querySelectorAll('.photo').forEach((el,n)=>el.classList.toggle('visible',i===n));
+ if(i===shownScene)return;
+ const img=requestScene(i,'high');
+ shownScene=i;
+ const reveal=()=>{
+   if(i!==shownScene)return;
+   for(const old of $('backdrops').querySelectorAll('.visible'))if(old!==img)old.classList.remove('visible');
+   img.classList.add('visible');
+   clearTimeout(trimTimer);
+   trimTimer=setTimeout(trimScenes,900);
+ };
+ img.onerror=()=>{
+   if(shownScene!==i||!ROUTE[i]||img.getAttribute('src')===thumb(ROUTE[i]))return;
+   img.src=thumb(ROUTE[i]);
+ };
+ if(img.complete&&img.naturalWidth)reveal();
+ else img.onload=reveal;
+}
+// Use distinct inset positions for outlying islands. Nearby mainland pins are fanned out
+// by a few pixels in this schematic, never in the observation data.
+const insetPins={'東引':[52,64],'馬祖':[33,77],'彭佳嶼':[224,10],'金門氣象站':[18,122],'榮湖淨水廠':[35,110],'澎湖':[68,151],'七美':[60,174],'小琉球':[106,210],'綠島':[176,180],'蘭嶼氣象站':[181,218],'椰油':[171,213],'貯存場大門口':[173,226]};
+let mapPoints;
+function makePoints(){
+ const points=[];
+ ROUTE.forEach((t,i)=>{
+   const r=routeStation(i);
+   const [x,y]=insetPins[t.station]||[102+Math.round((r.lon-120.1)*55),12+Math.round((25.47-r.lat)*62)];
+   let a=x,b=y;
+   for(let n=1;n<250&&points.some(([u,v])=>Math.hypot(a-u,b-v)<5.8);n++){
+     a=x+Math.round(1.8*Math.sqrt(n)*Math.cos(n*2.4));
+     b=y+Math.round(1.8*Math.sqrt(n)*Math.sin(n*2.4));
+   }
+   points.push([a,b]);
+ });
+ return points;
 }
 function renderMap(){
- 
- const pts=ROUTE.map((t,i)=>{const r=routeStation(i);if(t[1]==='金門縣')return [30,119];if(t[1]==='連江縣')return [43,60];if(t[1]==='澎湖縣')return [72,157];return [82+Math.round(20+(r.lon-120.1)*55),12+Math.round((25.47-r.lat)*62)]});
- let [cx,cy]=pts[active];
- const plant=[181,27];
+ const pts=mapPoints??=makePoints();
+ const [cx,cy]=pts[active];
  const path=ISLAND.outline;
  const map=$('routeMap');
  map.innerHTML='<g transform="translate(82 12)"><path d="'+path+'" fill="#18333bb0" stroke="#f2f9f7dd" stroke-width="1.65" stroke-linejoin="round"/></g>'
  +'<g fill="#d8e9e6" font-size="9"><text x="9" y="48">離島</text><path d="M8 52H63" stroke="#d8e9e6" opacity=".5"/></g>'
- +'<path d="M'+plant[0]+' '+plant[1]+'L161 12H119" fill="none" stroke="#9de3dc" stroke-width="1.25"/><circle cx="181" cy="27" r="4" stroke="#16313b" stroke-width="1.4" fill="#9de3dc"/><text x="110" y="17" text-anchor="end" class="label">核一廠</text>'
- +'<text x="117" y="250" text-anchor="middle" class="current">'+tw(ROUTE[active][0])+'</text>'
- +pts.map(([a,b],i)=>'<g class="node" transform="translate('+a+' '+b+')" tabindex="0" role="button" data-i="'+i+'" aria-label="前往'+tw(ROUTE[i][0])+'"><title>'+tw(ROUTE[i][0])+'</title><circle r="7" fill="transparent"/>'+(i===active?'<circle r="11.5" stroke-width="1" stroke="#ffda83" fill="#ffda8360"/>':'')+'<circle class="pin" r="'+(i===active?5.5:3)+'" fill="'+(i===active?'#ffda83':'#f8f6ed')+'" stroke="#18323a" stroke-width="1.25"/></g>').join('');
- map.querySelectorAll('.node').forEach(el=>{el.onclick=()=>jump(+el.dataset.i);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const i=+el.dataset.i;jump(i);map.querySelectorAll('.node')[i].focus()}}});
+ +'<path d="M181 23L160 6H119" fill="none" stroke="#9de3dc" stroke-width="1.25"/><text x="110" y="11" text-anchor="end" class="label">核一廠</text>'
+ +'<text x="117" y="250" text-anchor="middle" class="current">'+ROUTE[active].station+'</text>'
+ +pts.map(([a,b],i)=>'<g class="node" transform="translate('+a+' '+b+')" tabindex="'+(i===active?0:-1)+'" role="button" data-i="'+i+'" aria-label="前往'+ROUTE[i].station+'"><title>'+ROUTE[i].station+' · '+ROUTE[i].landmark+'</title><circle r="4" fill="transparent"/><circle class="pin" r="2.5" fill="#f8f6ed" stroke="#18323a" stroke-width="1"/></g>').join('')
+ +'<g pointer-events="none" transform="translate('+cx+' '+cy+')"><circle r="10" stroke="#ffda83" fill="#ffda8340"/><circle r="5" fill="#ffda83" stroke="#18323a" stroke-width="1.3"/></g>';
+ map.onclick=e=>{const node=e.target.closest('[data-i]');if(node)jump(+node.dataset.i)};
+ map.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();jump(active)}};
 }
-function renderTour(animate=true){
- const station=routeStation(active),[name,county,en]=ROUTE[active];
+function renderTour(animate=true,center=true){
+ const {county,en,landmark}=ROUTE[active];
+ const station=indexFor(byKey.get(selected))===active?byKey.get(selected):routeStation(active);
  const label=pretty(station);
  const stat=readingStatus(station);$('stationStatus').textContent=stat[0];$('stationStatus').className='reading-status '+stat[1];
- $('scenicCaption').textContent='景圖：'+ROUTE[active][5]+'（縣市代表景點）';
+ $('scenicCaption').textContent='景圖：'+landmark+'（縣市代表景點）';
  backdrop(active);
  $('stationTitle').textContent=label;
+ $('stationTitle').classList.toggle('long-name',label.length>=5);
+ $('miniRows').classList.toggle('long-name',label.length>=5);
  $('county').textContent=county;
  $('english').textContent=en;
  $('value').textContent=fixed(station.value);
@@ -146,11 +213,11 @@ function renderTour(animate=true){
  $('position').textContent=ordered(active+1);
  [...$('reel').children].forEach((t,i)=>{
    if(i===active)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current');
-   t.setAttribute('aria-label',tw(ROUTE[i][0])+' '+doseText(routeStation(i).value));
+   t.setAttribute('aria-label',ROUTE[i].station+' · '+ROUTE[i].landmark+' '+doseText((i===active?station:routeStation(i)).value));
  });
  const current=$('reel').children[active];
- if($('reel').scrollWidth>$('reel').clientWidth+2){
-   $('reel').scrollTo({left:current.offsetLeft-$('reel').offsetLeft-($('reel').clientWidth-current.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ if(center&&$('reel').scrollWidth>$('reel').clientWidth+2){
+   $('reel').scrollTo({left:current.offsetLeft-$('reel').offsetLeft-($('reel').clientWidth-current.offsetWidth)/2,behavior:!animate||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  }
  renderMap();
  const f=document.querySelector('.focus');f.classList.remove('enter');
@@ -184,12 +251,17 @@ function openMode(name){
  const which=name==='plants'?'plantDeck':'tourDeck';
  if($('transport').parentElement.id!==which)$(which).prepend($('transport'));
  $('reelLength').textContent=ordered(name==='plants'?PLANTS.length:ROUTE.length);
+ $('chooseStop').disabled=name==='plants';
  if(name==='plants')renderPlant();
  else if(/^#plant-[123]$/.test(location.hash))syncPlantUrl('');
  if(name==='list')renderList();
  if(name==='knowledge')renderKnowledge();
  if(name==='compare')renderChart();
- if(name==='tour'){const idx=indexFor(selectedStation());if(idx!==-1)active=idx;selected=key(routeStation(active));renderTour()}
+ if(name==='tour'){
+  const idx=indexFor(byKey.get(selected));
+  if(idx!==-1)active=idx;else selected=key(routeStation(active));
+  renderTour(false);
+ }
  togglePlaying(playing);
  window.scrollTo(0,0);
 }
@@ -211,7 +283,7 @@ function readingLabel(r){return (r.network===dry2?'核二廠':r.network===dry?'�
 function renderChart(){
  const {pair,group,lines,name,s,plant,plantName,captions}=chartData();
  const ri=indexFor(s);
- backdrop(pair?ROUTE.length+1:ri<0?active:ri);
+ backdrop(pair||s.network===dry2?ROUTE.length+1:ri<0?active:ri);
  $('chartTitle').textContent=pair?'核二與核一廠室外乾貯設施比較':plantName+'室外乾貯設施比較';
  $('comparePlant').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(!pair&&Number(b.dataset.plant)===plant)));
  $('compareTitle').textContent=(pair?'北站對北站，南站對南站':name+'　·　'+s.network)+(group.every(fresh)?'':'　·　最近讀值（資料待更新）');
@@ -224,22 +296,32 @@ function renderChart(){
  $('interpret').innerHTML=lines.map((d,i)=>'<div>'+captions[i]+'<strong>'+(d.n?d.word+' '+withUnit(d.n):d.word)+'</strong></div>').join('')+
  '<a class="oil-threshold" href="'+OIL_URL+'" target="_blank" rel="noopener noreferrer" title="核安會疏散操作干預基準 OIL1：放射性物質外釋後，離地面一公尺的環境輻射劑量率；應變依主管機關指示。">'+OIL_LABEL+'：<strong>'+OIL_VALUE+'</strong></a>';
 
- $('quick').innerHTML=ROUTE.map((r,i)=>'<button data-idx="'+i+'" '+(key(routeStation(i))===selected?'aria-current="true"':'')+'>'+tw(r[0])+'</button>').join('')+
- '<button data-idx="'+ROUTE.length+'" '+(pair?'aria-current="true"':'')+'>核二乾貯站</button><button data-idx="'+(ROUTE.length+1)+'" '+(selected===national+'|萬里'?'aria-current="true"':'')+'>萬里</button>';
+$('quick').innerHTML=ROUTE.map((r,i)=>'<button data-idx="'+i+'" title="'+r.landmark+'" '+(!pair&&i===ri?'aria-current="true"':'')+'>'+r.station+'</button>').join('')+
+ '<button data-idx="'+ROUTE.length+'" '+(pair?'aria-current="true"':'')+'>核二乾貯站</button>';
+}
+function searchText(r){
+ const t=ROUTE[indexFor(r)];
+ return tw([r.station,r.network,t?.county,t?.district,t?.landmark].join(' ')).toLowerCase();
+}
+function tourLink(r){
+ const t=ROUTE[indexFor(r)];
+ if(!t)return '';
+ const label='巡航'+r.station+' · '+t.landmark;
+ return '<button class="jump-scene" type="button" data-tour="'+stations.indexOf(r)+'" aria-label="'+label+'" title="'+label+'"><img width="416" height="234" loading="lazy" decoding="async" src="'+thumb(t)+'" alt="">'+icon('play')+'</button>';
 }
 function renderList(){
  $('refPair').innerHTML=refs.map(b=>'<div>核一'+b.station+'<strong>'+doseHTML(b.value)+'</strong><time>'+(valid(b.value)&&!fresh(b)?'待更新':taggedTime(b))+'</time></div>').join('');
  const q=tw($('search').value.trim()).toLowerCase();
- const list=stations.filter(r=>(area==='全部'||r.area===area)&&tw(r.station+r.network).toLowerCase().includes(q));
+ const list=stations.filter(r=>(area==='全部'||r.area===area)&&searchText(r).includes(q));
  const sort=$('sort').value;
  if(sort==='default')list.sort((a,b)=>regions.indexOf(a.area)-regions.indexOf(b.area));
  else list.sort((a,b)=>valid(a.value)&&valid(b.value)?(a.value-b.value)*(sort==='asc'?1:-1):Number(valid(b.value))-Number(valid(a.value)));
  $('match').textContent=list.length+' / '+stations.length+' 筆';
- $('rows').innerHTML=list.map(r=>'<button class="tr" data-row="'+stations.indexOf(r)+'"><span><strong>'+pretty(r)+'</strong><small>'+r.network+'</small></span><span>'+shortReadingTime(r)+(fresh(r)?'':'<small>待更新</small>')+'</span><span class="num">'+doseHTML(r.value)+'<time>'+shortReadingTime(r)+'</time></span>'+refs.map((b,i)=>{
+ $('rows').innerHTML=list.map(r=>'<div class="station-line">'+tourLink(r)+'<button class="tr" data-row="'+stations.indexOf(r)+'"><span><strong>'+pretty(r)+'</strong><small>'+r.network+'</small></span><span>'+shortReadingTime(r)+(fresh(r)?'':'<small>待更新</small>')+'</span><span class="num">'+doseHTML(r.value)+'<time>'+shortReadingTime(r)+'</time></span>'+refs.map((b,i)=>{
     const d=delta(r,b);
-    return '<span class="list-diff"><i>'+(i?'比南站':'比北站')+'</i>'+d.word+(d.n?'<b>'+withUnit(d.n)+'</b>':'')+'</span>'}).join('')+'</button>').join('')||'<p class="empty">找不到符合的測站，請改用其他站名或地區。</p>';
+    return '<span class="list-diff"><i>'+(i?'比南站':'比北站')+'</i>'+d.word+(d.n?'<b>'+withUnit(d.n)+'</b>':'')+'</span>'}).join('')+'</button></div>').join('')||'<p class="empty">找不到符合的測站，請改用其他站名或地區。</p>';
 }
-function renderActive(){if(mode==='plants')renderPlant(false);else if(mode==='list')renderList();else if(mode==='tour')renderTour(false);else if(mode==='knowledge')renderKnowledgeData();else renderChart()}
+function renderActive(){if(mode==='plants')renderPlant(false);else if(mode==='list')renderList();else if(mode==='tour')renderTour(false,false);else if(mode==='knowledge')renderKnowledgeData();else renderChart()}
 function formatTime(value){
  const m=String(value??'').match(/^(\d{4}[-/]\d{2}[-/]\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/);
  return m?m[1].replaceAll('/','-')+' '+m[2]:'';
@@ -293,22 +375,27 @@ function renderKnowledgeData(){
 function syncLabels(){
  const small=matchMedia('(max-width:419px)').matches;
  for(const item of $('speed').options)item.textContent=(small?'':'每站 ')+item.value+' 秒';
- $('search').placeholder=small?'搜尋測站':'搜尋測站或監測網';
+ $('search').placeholder=small?'站名或景點':'搜尋測站、縣市或景點';
 }
 function wire(){
  syncLabels();
  matchMedia('(max-width:419px)').addEventListener('change',syncLabels);
  document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)openMode(b.dataset.open)};
- $('home').onclick=()=>{selected=key(routeStation(ROUTE.findIndex(t=>t[1]==='台北市')));openMode('tour')};
+ $('home').onclick=()=>{selected=national+'|台北';openMode('tour')};
  $('play').onclick=()=>togglePlaying(!playing);
  $('speed').onchange=resetTimer;
  $('prev').onclick=()=>advance(-1);
  $('next').onclick=()=>advance(1);
  $('miniCompare').onclick=()=>{comparePlant=1;openMode('compare')};
  $('comparePlant').onclick=e=>{const b=e.target.closest('[data-plant]');if(!b)return;comparePlant=Number(b.dataset.plant);if(selected===dry2)selected=key(routeStation(active));renderChart()};
- $('changeStation').onclick=()=>{openMode('list');$('search').focus()};
- $('quick').onclick=e=>{const b=e.target.closest('[data-idx]');if(b){const i=Number(b.dataset.idx);selected=i===ROUTE.length?dry2:i===ROUTE.length+1?national+'|萬里':key(routeStation(i));renderChart();$('quick').children[+b.dataset.idx].focus({preventScroll:true})}};
- $('rows').onclick=e=>{const b=e.target.closest('[data-row]');if(b){selected=key(stations[+b.dataset.row]);openMode('compare')}};
+ $('changeStation').onclick=openStationList;
+ $('chooseStop').onclick=openStationList;
+ $('quick').onclick=e=>{const b=e.target.closest('[data-idx]');if(b){const i=Number(b.dataset.idx);selected=i===ROUTE.length?dry2:key(routeStation(i));renderChart();$('quick').children[i].focus({preventScroll:true});if($('chartTitle').getBoundingClientRect().top<0)window.scrollTo(0,0)}};
+ $('rows').onclick=e=>{
+   const b=e.target.closest('[data-row],[data-tour]');if(!b)return;
+   selected=key(stations[Number(b.dataset.tour??b.dataset.row)]);
+   openMode(b.hasAttribute('data-tour')?'tour':'compare');
+ };
  $('areas').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;area=regions[+b.dataset.id];[...$('areas').children].forEach(el=>el.setAttribute('aria-pressed',String(b===el)));renderList()};
  $('search').oninput=renderList;$('sort').onchange=renderList;
  $('about').onclick=()=>{$('info').showModal();resetTimer()};
@@ -338,8 +425,8 @@ setData(INITIAL,INITIAL_BATCH);initArt();wire();initPlants();if(!plantFromHash()
  initialCounty().then(county=>{
   if(!initialLocationPending)return;
   initialLocationPending=false;
-  const index=ROUTE.findIndex(t=>t[1]===county);
-  if(mode==='tour')jump(index<0?ROUTE.findIndex(t=>t[1]==='台北市'):index);
+  const index=firstInCounty.get(county)??firstInCounty.get('台北市');
+  if(mode==='tour')jump(index);
   else resetTimer();
  });
 }else{initialLocationPending=false;resetTimer()}
@@ -347,7 +434,7 @@ refresh();setInterval(refresh,60000);
 
 
 async function exportCard(){
- const {pair,group:rows,lines,name:title,s,plantName,captions}=chartData(),i=pair?ROUTE.length+1:indexFor(s);
+ const {pair,group:rows,lines,name:title,s,plantName,captions}=chartData(),i=pair||s.network===dry2?ROUTE.length+1:indexFor(s);
  if(rows.some(r=>!valid(r.value))){toast('這一批缺少比較所需的有效讀值。');return}
  $('download').disabled=true;
  try{
@@ -366,7 +453,7 @@ async function exportCard(){
    }
    ctx.fillStyle=ink;ctx.fillRect(0,0,1080,1080);
    if(i>=0){
-     const img=$('backdrops').children[i];await img.decode();
+     const img=new Image();img.src=sourceAt(i);await img.decode();
      const h=1080*img.naturalHeight/img.naturalWidth;
      ctx.drawImage(img,0,-h*.19,1080,h);
      let sky=ctx.createLinearGradient(0,0,0,398);
@@ -416,4 +503,3 @@ async function exportCard(){
  }catch(e){toast('瀏覽器未能產生圖卡，請稍後重試。')}
  finally{$('download').disabled=false}
 }
-

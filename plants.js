@@ -99,9 +99,9 @@ function syncPlantUrl(hash){
 function initPlants(){
  PLANTS.forEach((p,i)=>{
    const image=new Image();
-   image.alt='';image.className='photo plant-photo';image.src='art/'+p.image+'.webp';image.decoding='async';image.fetchPriority='low';$('backdrops').append(image);
+   image.alt='';image.className='photo plant-photo';image.dataset.src='art/'+p.image+'.webp';image.decoding='async';image.fetchPriority='low';$('backdrops').append(image);
    const b=document.createElement('button');b.className='stop plant-stop';b.type='button';
-   b.innerHTML='<img alt="" src="art/'+p.image+'.webp"><span class="plant-identity"><strong>'+p.title+'</strong><small>'+p.place+'</small></span><span class="plant-count"></span>';
+   b.innerHTML='<img alt="" loading="lazy" src="art/'+p.image+'.webp"><span class="plant-identity"><strong>'+p.title+'</strong><small>'+p.place+'</small></span><span class="plant-count"></span>';
    b.onclick=()=>movePlant(i);$('plantReel').append(b);
  });
  window.addEventListener('hashchange',()=>{if(!plantFromHash()&&mode==='plants')openMode('tour')});
