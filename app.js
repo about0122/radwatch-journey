@@ -352,7 +352,15 @@ async function refresh(){
   const options={cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal};
   let feed;
   try {
-   const res=await fetch(base+'latest.json?t='+Date.now(),options);
+   let endpoint=base+'latest.json?t='+Date.now();
+   try{
+    const head=await fetch('https://api.github.com/repos/about0122/radwatch-taiwan/git/ref/heads/main?t='+Date.now(),options);
+    if(head.ok){
+     const sha=(await head.json())?.object?.sha;
+     if(/^[a-f0-9]{40}$/.test(sha))endpoint=base.replace('/main/','/'+sha+'/')+'latest.json';
+    }
+   }catch{}
+   const res=await fetch(endpoint,options);
    if(!res.ok)throw Error('即時資料尚未提供');
    feed=parseFeed(await res.json());
    if(Date.now()-timeMs(feed.publish)>2400000)throw Error('即時資料逾時');
