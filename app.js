@@ -40,8 +40,8 @@ const withUnit=n=>n?n+' <em class="u">'+RATE_UNIT+'</em>':'';
 const doseHTML=v=>valid(v)?withUnit(fixed(v)):'—';
 // Only these four stations use the HA fetch clock. Keep Taipower's raw time separately.
 const isDryStation=r=>(r.network===dry||r.network===dry2)&&['乾貯北站','乾貯南站'].includes(r.station);
-const readingTime=r=>isDryStation(r)?r.retrieved:r.time;
-const clockLabel=r=>isDryStation(r)?'擷取時間':'官方時間';
+const readingTime=r=>r.retrieved;
+const clockLabel=r=>'擷取時間';
 const short=t=>t?t.slice(5).replace('-','/'):'—';
 const difference=(r,b)=>valid(r.value)&&valid(b.value)?Math.round(1000*r.value)-Math.round(1000*b.value):null;
 function delta(r,b){
@@ -72,7 +72,7 @@ function openStationList(){
 const timeMs=t=>Date.parse(String(t||'').replace(' ','T')+'+08:00');
 function fresh(r){
  if(!r||!valid(r.value)||fetchFailed)return false;
- const now=Date.now(),limit=Math.max(300,r.maxAge||900)*1000;
+ const now=Date.now(),limit=Math.max(2400,r.maxAge||0)*1000;
  const inWindow=t=>{const age=now-timeMs(t);return age>=-180000&&age<=limit};
  if(!inWindow(r.retrieved))return false;
  // HA may flag clock_error only because the instrument clock leads the crawler.
@@ -90,7 +90,7 @@ function setData(list,published){
  batch=published||INITIAL_BATCH;
  dateMark=batch.slice(0,10);
  $('snapshot').textContent=short(batch).slice(0,11);
- $('about').querySelector('span').textContent=Date.now()-timeMs(batch)>900000||fetchFailed?'最近快照':'實測快照';
+ $('about').querySelector('span').textContent=Date.now()-timeMs(batch)>2400000||fetchFailed?'最近快照':'實測快照';
  $('snapshot').dateTime=batch.replace(' ','T')+'+08:00';
  $('stamp').textContent='公開實測快照　'+batch+'（台灣時間）';
  $('restore').hidden=true;
@@ -337,8 +337,8 @@ function parseFeed(raw){
    const k=key(meta),r=index.get(k),q=qs.get(k)||{},isDry=isDryStation(meta);
    const time=formatTime(r?.[4]),retrieved=formatTime(r?.[5]),rawValue=r?.[2];
    const v=typeof rawValue==='number'||(typeof rawValue==='string'&&/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(rawValue.trim()))?Number(rawValue):NaN;
-   const accepted=r?.[7]==='成功'||(isDry&&r?.[7]==='時間異常');
-   const ok=accepted&&r[3]===RATE_UNIT&&valid(v)&&(isDry||!!time);
+   const accepted=!!r&&!!retrieved;
+   const ok=accepted&&r[3]===RATE_UNIT&&valid(v)&&!!retrieved;
    return {...meta,value:ok?v:null,time,retrieved,quality:q.status||'missing',maxAge:q.max_age_seconds||(isDry?300:900)};
  });
  return {list,publish,casks:raw.casks,caskMonitoring:raw.caskMonitoring};
@@ -355,7 +355,7 @@ async function refresh(){
    const res=await fetch(base+'latest.json',options);
    if(!res.ok)throw Error('即時資料尚未提供');
    feed=parseFeed(await res.json());
-   if(Date.now()-timeMs(feed.publish)>900000)throw Error('即時資料逾時');
+   if(Date.now()-timeMs(feed.publish)>2400000)throw Error('即時資料逾時');
   }catch{
    const res=await fetch(base+'snapshot.json',options);
    if(!res.ok)throw Error('目前無法連線');
@@ -363,7 +363,7 @@ async function refresh(){
   }
   const {list,publish,casks,caskMonitoring}=feed;
   fetchFailed=false;refreshCasks(casks,publish);refreshMonitoring(caskMonitoring,publish);
-  setData(list,publish);renderActive();$('loadMessage').textContent='已檢查公開快照。乾貯站以擷取時間為準。';
+  setData(list,publish);renderActive();$('loadMessage').textContent='已檢查公開快照。各站顯示擷取時間。';
  }catch(e){fetchFailed=true;$('about').querySelector('span').textContent='最近快照';renderActive();$('loadMessage').textContent='目前無法取得更新資料，已保留最近實測快照。'}
  finally{clearTimeout(stop);$('refresh').disabled=false;fetchBusy=false}
 }
@@ -430,7 +430,7 @@ setData(INITIAL,INITIAL_BATCH);initArt();wire();initPlants();if(!plantFromHash()
   else resetTimer();
  });
 }else{initialLocationPending=false;resetTimer()}
-refresh();setInterval(refresh,60000);
+refresh();setInterval(refresh,1800000);
 
 
 async function exportCard(){
