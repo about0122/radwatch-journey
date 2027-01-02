@@ -352,12 +352,12 @@ async function refresh(){
   const options={cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal};
   let feed;
   try {
-   const res=await fetch(base+'latest.json',options);
+   const res=await fetch(base+'latest.json?t='+Date.now(),options);
    if(!res.ok)throw Error('即時資料尚未提供');
    feed=parseFeed(await res.json());
    if(Date.now()-timeMs(feed.publish)>2400000)throw Error('即時資料逾時');
   }catch{
-   const res=await fetch(base+'snapshot.json',options);
+   const res=await fetch(base+'snapshot.json?t='+Date.now(),options);
    if(!res.ok)throw Error('目前無法連線');
    feed=parseFeed(await res.json());
   }
